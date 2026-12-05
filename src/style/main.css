@@ -411,6 +411,43 @@ button:disabled {
 		}
 	}
 
+	/* On touch screens, the buttons must be large enough to be tapped reliably, and far enough
+	   apart that tapping one doesn't hit the other (see issue #72). Cancel is on the left with a
+	   fixed width, and Save takes the rest of the space. */
+	&.-large {
+		margin-top: 8px;
+		gap: 12px;
+
+		> .button {
+			height: 44px;
+			width: auto;
+			gap: 6px;
+			border-radius: 4px;
+			font-size: var(--board-font-size);
+			font-weight: bold;
+
+			> svg[data-icon] {
+				color: inherit;
+			}
+
+			&.-confirm {
+				flex: 1 1 auto;
+				order: 2;
+				background-color: var(--joplin-color4, #2D5BE5);
+				color: var(--joplin-background-color, #ffffff);
+			}
+
+			&.-cancel {
+				flex: 0 0 auto;
+				order: 1;
+				min-width: 90px;
+				padding: 0 12px;
+				margin-left: 0;
+				border: 1px solid var(--joplin-color-error, red);
+				color: var(--joplin-color-error, red);
+			}
+		}
+	}
 }
 
 .color-picker {

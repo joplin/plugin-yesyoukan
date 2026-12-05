@@ -320,7 +320,7 @@ export default (props:Props) => {
 							onKeyDown={onEditorKeyDown}
 							defaultValue={renderText(card)}
 						></textarea>
-						<ConfirmButtons onConfirm={onEditorSubmit} onCancel={onEditorCancel} />
+						<ConfirmButtons onConfirm={onEditorSubmit} onCancel={onEditorCancel} large={props.platform === 'mobile'} />
 					</div>
 					{renderKebabButton()}
 				</div>
