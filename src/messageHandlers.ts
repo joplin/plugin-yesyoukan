@@ -3,6 +3,7 @@ import { AppSettings, CardInsertLocation, CardToRender, IpcMessage, IpcMessageTy
 import joplin from "api";
 import { boardsEqual, noteIsBoard, parseAsNoteLink, parseNote, serializeBoard } from "./utils/noteParser";
 import { addCardToBoard, MovedCard } from "./utils/moveCard";
+import { getNotesTags } from "./utils/tags";
 import { msleep } from "./utils/time";
 import processRenderedCards from "./utils/processRenderedCards";
 import { toggleCheckbox } from "./utils/renderMarkupUtils";
@@ -150,15 +151,10 @@ const messageHandlers = (
 	},
 
 	'getTags': async (message:IpcMessage) => {
-		const noteIds = message.value as string[];
-		const notesIdsToTags:Record<string, any>[] = []
-
-		for (const noteId of noteIds) {
+		return getNotesTags(message.value as string[], async noteId => {
 			const result = await joplin.data.get(['notes', noteId, 'tags']);
-			notesIdsToTags[noteId] = result.items;
-		}
-
-		return notesIdsToTags;
+			return result.items;
+		});
 	},
 
 	'updateNoteFromBoard': async (message:IpcMessage) => {
