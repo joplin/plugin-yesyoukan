@@ -56,6 +56,9 @@ export interface AppSettings {
 	timeFormat: string;
 	// "Viewer font size" setting - only available on mobile, null on desktop
 	viewerFontSize: number|null;
+	// "Viewer and Rich Text Editor font family" setting - only available on desktop, null on mobile.
+	// An empty string means the default font.
+	viewerFontFamily: string|null;
 }
 
 // Default value of the app "Viewer font size" setting. At this size the board uses the default
@@ -67,6 +70,7 @@ export const getDefaultAppSettings = ():AppSettings => {
 		dateFormat: 'DD/MM/YYYY',
 		timeFormat: 'HH:mm',
 		viewerFontSize: null,
+		viewerFontFamily: null,
 	}
 }
 

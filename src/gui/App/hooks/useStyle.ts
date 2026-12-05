@@ -1,11 +1,13 @@
 import { useMemo } from "react";
 import { Colors, colorsToCss } from "../../../utils/colors";
 import { cardMaxHeightBaseFontSize } from "../../../utils/types";
+import toCssFontFamily from "../../../utils/toCssFontFamily";
 
 interface Props {
 	stackDynamicWidth: boolean;
 	stackWidth: number;
 	cardMaxHeight: number;
+	cardFontFamily: string|null;
 	backgroundColors: Colors;
 	cssStrings: string[];
 	fontScale: number;
@@ -54,6 +56,16 @@ export default (props:Props) => {
 			`);
 		}
 
+		// The table cells are included because the note style, in `cssStrings`, sets their font
+		const cardFontFamily = toCssFontFamily(props.cardFontFamily);
+		if (cardFontFamily) {
+			styles.push(`
+				.card, .card td, .card th {
+					font-family: ${cardFontFamily}, var(--joplin-font-family);
+				}
+			`);
+		}
+
 		if (props.fontScale !== 1) {
 			styles.push(`
 				.app {
@@ -67,7 +79,7 @@ export default (props:Props) => {
 		styles.push(props.cssStrings.join('\n'));
 
 		return styles.join('\n\n');
-	}, [props.stackDynamicWidth, props.stackWidth, props.cardMaxHeight, props.backgroundColors, props.cssStrings, props.fontScale]);
+	}, [props.stackDynamicWidth, props.stackWidth, props.cardMaxHeight, props.cardFontFamily, props.backgroundColors, props.cssStrings, props.fontScale]);
 
 	return appStyle;
 }

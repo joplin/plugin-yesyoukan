@@ -208,6 +208,8 @@ const messageHandlers = (
 			timeFormat: await joplin.settings.globalValue('timeFormat'),
 			// This setting only exists on mobile
 			viewerFontSize: versionInfo.platform === 'mobile' ? await joplin.settings.globalValue('style.viewer.fontSize') : null,
+			// This setting only exists on desktop
+			viewerFontFamily: versionInfo.platform === 'desktop' ? await joplin.settings.globalValue('style.viewer.fontFamily') : null,
 		};
 	},
 

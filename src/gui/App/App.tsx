@@ -220,6 +220,9 @@ export default () => {
 		stackDynamicWidth: effectiveBoardSettings.stackDynamicWidth,
 		stackWidth: effectiveBoardSettings.stackWidth,
 		cardMaxHeight: effectiveBoardSettings.cardMaxHeight,
+		// On desktop, the cards use the app "Viewer and Rich Text Editor font family" setting, since
+		// they are rendered Markdown like the note viewer
+		cardFontFamily: appSettings.viewerFontFamily,
 		// On mobile, follow the app "Viewer font size" setting
 		fontScale: appSettings.viewerFontSize ? appSettings.viewerFontSize / defaultViewerFontSize : 1,
 	});

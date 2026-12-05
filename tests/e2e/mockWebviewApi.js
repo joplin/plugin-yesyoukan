@@ -98,7 +98,32 @@
 		'',
 	].join('\n');
 
-	const noteBodies = { filtered: filteredNoteBody, longCode: longCodeNoteBody, tallCard: tallCardNoteBody };
+	// With `?scenario=richContent`: a card with a table and a code block
+	const richContentNoteBody = [
+		'# Backlog',
+		'',
+		'## Rich card',
+		'',
+		'Some text',
+		'',
+		'<table><tr><th>Header</th></tr><tr><td>Cell</td></tr></table>',
+		'',
+		'```',
+		'some code',
+		'```',
+		'',
+		'```kanban-settings',
+		'# Do not remove this block',
+		'```',
+		'',
+	].join('\n');
+
+	const noteBodies = {
+		filtered: filteredNoteBody,
+		longCode: longCodeNoteBody,
+		tallCard: tallCardNoteBody,
+		richContent: richContentNoteBody,
+	};
 	const noteBody = noteBodies[scenario] || defaultNoteBody;
 
 	const note = { id: '0123456789abcdef0123456789abcdef', body: noteBody };
@@ -128,8 +153,15 @@
 		.replace(/</g, '&lt;')
 		.replace(/>/g, '&gt;');
 
-	// Like Joplin, code blocks are horizontally scrollable
-	const renderResult = (html) => ({ html, pluginAssets: [], cssStrings: ['pre.hljs { overflow-x: auto; }'] });
+	// Part of the note style that Joplin returns with the rendered Markdown: code blocks are
+	// horizontally scrollable, and some elements have their own font
+	const noteStyle = `
+		pre.hljs { overflow-x: auto; }
+		pre { font-family: monospace, monospace; }
+		table td, th { font-family: 'Avenir Next', 'Avenir', 'Arial', sans-serif; }
+	`;
+
+	const renderResult = (html) => ({ html, pluginAssets: [], cssStrings: [noteStyle] });
 
 	// Each line is a paragraph, and fenced code blocks are rendered like Joplin does
 	const renderBody = (body) => {
@@ -145,6 +177,9 @@
 				}
 			} else if (codeLines) {
 				codeLines.push(line);
+			} else if (line.startsWith('<')) {
+				// HTML is kept as it is, like in Markdown
+				output.push(line);
 			} else {
 				output.push('<p>' + escapeHtml(line) + '</p>');
 			}
@@ -178,6 +213,9 @@
 			dateFormat: 'DD/MM/YYYY',
 			timeFormat: 'HH:mm',
 			viewerFontSize: Number(new URLSearchParams(location.search).get('viewerFontSize')) || null,
+			// The app "Viewer and Rich Text Editor font family" setting (desktop only) can be set with
+			// `?viewerFontFamily=Courier New`
+			viewerFontFamily: new URLSearchParams(location.search).get('viewerFontFamily') || '',
 		}),
 		// Tests set `window.__test.darkColors` when they switch to a dark theme
 		shouldUseDarkColors: () => !!window.__test.darkColors,
