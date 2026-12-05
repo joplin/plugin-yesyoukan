@@ -6,6 +6,7 @@ interface Props {
 	stackWidth: number;
 	backgroundColors: Colors;
 	cssStrings: string[];
+	fontScale: number;
 }
 
 export default (props:Props) => {
@@ -30,12 +31,20 @@ export default (props:Props) => {
 			`);
 		}
 
+		if (props.fontScale !== 1) {
+			styles.push(`
+				.app {
+					--board-font-scale: ${props.fontScale};
+				}
+			`);
+		}
+
 		styles.push(colorsToCss(props.backgroundColors, 'background', 'background-color'));
 
 		styles.push(props.cssStrings.join('\n'));
 
 		return styles.join('\n\n');
-	}, [props.stackDynamicWidth, props.stackWidth, props.backgroundColors, props.cssStrings]);
+	}, [props.stackDynamicWidth, props.stackWidth, props.backgroundColors, props.cssStrings, props.fontScale]);
 
 	return appStyle;
 }

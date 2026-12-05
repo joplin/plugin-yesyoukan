@@ -64,7 +64,12 @@
 		isReady: () => null,
 		getNote: () => note,
 		getSettings: () => settings,
-		getAppSettings: () => ({ dateFormat: 'DD/MM/YYYY', timeFormat: 'HH:mm' }),
+		// The app "Viewer font size" setting (mobile only) can be set with `?viewerFontSize=12`
+		getAppSettings: () => ({
+			dateFormat: 'DD/MM/YYYY',
+			timeFormat: 'HH:mm',
+			viewerFontSize: Number(new URLSearchParams(location.search).get('viewerFontSize')) || null,
+		}),
 		shouldUseDarkColors: () => false,
 		getPluginAssetDir: () => '',
 		getTags: () => ({}),

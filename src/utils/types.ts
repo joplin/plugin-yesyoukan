@@ -54,12 +54,19 @@ export const getDefaultFilters = ():Filters => {
 export interface AppSettings {
 	dateFormat: string;
 	timeFormat: string;
+	// "Viewer font size" setting - only available on mobile, null on desktop
+	viewerFontSize: number|null;
 }
+
+// Default value of the app "Viewer font size" setting. At this size the board uses the default
+// font size, and it's scaled proportionally for other sizes.
+export const defaultViewerFontSize = 16;
 
 export const getDefaultAppSettings = ():AppSettings => {
 	return {
 		dateFormat: 'DD/MM/YYYY',
 		timeFormat: 'HH:mm',
+		viewerFontSize: null,
 	}
 }
 

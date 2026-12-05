@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useCallback, useState, useMemo, useRef, useEffect } from "react";
-import { Board, Filters, Note, WebviewApi, emptyBoard, getDefaultFilters } from "../../utils/types";
+import { Board, defaultViewerFontSize, Filters, Note, WebviewApi, emptyBoard, getDefaultFilters } from "../../utils/types";
 import StackViewer, { StackDropEventHandler, StackEvent, StackEventHandler } from "../StackViewer";
 import { DragDropContext, Droppable, OnDragEndResponder } from "@hello-pangea/dnd";
 import { ThemeProvider } from "@mui/material";
@@ -204,11 +204,15 @@ export default () => {
 		webviewApi,
 	});
 
+	const appSettings = useAppSettings({ webviewApi });
+
 	const appStyle = useStyle({
 		backgroundColors,
 		cssStrings,
 		stackDynamicWidth: effectiveBoardSettings.stackDynamicWidth,
 		stackWidth: effectiveBoardSettings.stackWidth,
+		// On mobile, follow the app "Viewer font size" setting
+		fontScale: appSettings.viewerFontSize ? appSettings.viewerFontSize / defaultViewerFontSize : 1,
 	});
 
 	// The callback can wait for a long time while the GotoAnything dialog is open, so it reads the
@@ -264,8 +268,6 @@ export default () => {
 	useContextMenu({
 		webviewApi,
 	});
-
-	const appSettings = useAppSettings({ webviewApi });
 
 	const renderStacks = () => {
 		// Collapsed stacks have a fixed width so they don't take part in the dynamic width calculation

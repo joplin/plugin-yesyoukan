@@ -1,5 +1,5 @@
 import Logger from "@joplin/utils/Logger";
-import { CardToRender, IpcMessage, IpcMessageType, Note, NoteSearchResult, RenderedCard, RenderResult, maxNoteSearchResults, pluginSettingItems } from "./utils/types";
+import { AppSettings, CardToRender, IpcMessage, IpcMessageType, Note, NoteSearchResult, RenderedCard, RenderResult, maxNoteSearchResults, pluginSettingItems } from "./utils/types";
 import joplin from "api";
 import { boardsEqual, parseAsNoteLink, parseNote } from "./utils/noteParser";
 import { msleep } from "./utils/time";
@@ -155,10 +155,14 @@ const messageHandlers = (
 		return await (joplin.settings as any).values(Object.keys(pluginSettingItems));
 	},
 
-	'getAppSettings': async () => {
+	'getAppSettings': async ():Promise<AppSettings> => {
+		const versionInfo = await joplin.versionInfo();
+
 		return {
-			'dateFormat': await joplin.settings.globalValue('dateFormat'),
-			'timeFormat': await joplin.settings.globalValue('timeFormat'),
+			dateFormat: await joplin.settings.globalValue('dateFormat'),
+			timeFormat: await joplin.settings.globalValue('timeFormat'),
+			// This setting only exists on mobile
+			viewerFontSize: versionInfo.platform === 'mobile' ? await joplin.settings.globalValue('style.viewer.fontSize') : null,
 		};
 	},
 

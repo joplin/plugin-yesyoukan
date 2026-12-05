@@ -33,7 +33,9 @@ ul, ol {
 	display: flex;
 	color: var(--joplin-color);
 	font-family: var(--joplin-font-family);
-	font-size: var(--joplin-font-size);
+	/* --board-font-scale is set from the app viewer font size on mobile (see useStyle) */
+	--board-font-size: calc(var(--joplin-font-size) * var(--board-font-scale, 1));
+	font-size: var(--board-font-size);
 	flex-direction: column;
 	width: 100%;
 }
@@ -89,7 +91,7 @@ ul, ol {
 			> .title {
 				font-weight: bold;
 				/* font-size: 1.5em; */
-				font-size: calc(var(--joplin-font-size) * 1.5);
+				font-size: calc(var(--board-font-size) * 1.5);
 				white-space: nowrap;
 			}
 
@@ -107,7 +109,7 @@ ul, ol {
 				flex: 0 0 auto;
 				margin-left: 8px;
 				white-space: nowrap;
-				font-size: calc(var(--joplin-font-size) * 1.2);
+				font-size: calc(var(--board-font-size) * 1.2);
 				font-weight: bold;
 				opacity: 0.7;
 			}
@@ -211,7 +213,7 @@ ul, ol {
 				> .title {
 					writing-mode: vertical-rl;
 					font-weight: bold;
-					font-size: calc(var(--joplin-font-size) * 1.5);
+					font-size: calc(var(--board-font-size) * 1.5);
 					margin: 0;
 					white-space: nowrap;
 					overflow: hidden;
