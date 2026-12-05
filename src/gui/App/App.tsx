@@ -188,6 +188,7 @@ export default () => {
 
 	const onDragEnd = useOnDragEnd({
 		board,
+		visibleBoard: filteredBoard,
 		pushUndo,
 		setBoard,
 	});

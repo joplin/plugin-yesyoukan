@@ -3,16 +3,20 @@ import { useCallback } from "react";
 import { Board } from "../../../utils/types";
 import { PushUndo } from "./useHistory";
 import { produce } from "immer";
+import { moveCard } from "../../../utils/board";
 
 interface Props {
 	board: Board;
+	// The board as displayed, with the filtered out cards removed. The indexes reported by the drag
+	// and drop library are relative to this board.
+	visibleBoard: Board;
 	setBoard: (value: React.SetStateAction<Board>) => void;
 	pushUndo: PushUndo;
 }
 
 export default (props:Props) => {
 	const onDragEnd:OnDragEndResponder = useCallback((result) => {
-		const { destination, source, type } = result;
+		const { destination, source, type, draggableId } = result;
 
 		if (!destination) return;
 		if (destination.droppableId === source.droppableId && destination.index === source.index) return
@@ -20,14 +24,7 @@ export default (props:Props) => {
 		props.pushUndo(props.board);
 
 		if (type === 'card') {
-			const newBoard = produce(props.board, draft => {
-				const sourceStack = draft.stacks.find(s => s.id === source.droppableId);
-				const destinationStack = draft.stacks.find(s => s.id === destination.droppableId);
-				const removed = sourceStack.cards.splice(source.index, 1);
-				destinationStack.cards.splice(destination.index, 0, removed[0]);
-			});
-
-			props.setBoard(newBoard);
+			props.setBoard(moveCard(props.board, props.visibleBoard, draggableId, destination.droppableId, destination.index));
 		} else if (type === "column") {
 			const newBoard = produce(props.board, draft => {
 				const removed = draft.stacks.splice(source.index, 1);
@@ -38,7 +35,7 @@ export default (props:Props) => {
 		} else {
 			throw new Error('Unknown type: ' + type);
 		}
-	}, [props.board]);
+	}, [props.board, props.visibleBoard]);
 
 	return onDragEnd;
 }

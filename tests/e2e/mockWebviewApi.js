@@ -14,7 +14,9 @@
 		return lines.join('\n');
 	};
 
-	const noteBody = [
+	const scenario = new URLSearchParams(location.search).get('scenario');
+
+	const defaultNoteBody = [
 		makeStack('Backlog', 25),
 		makeStack('Doing', 3),
 		makeStack('Review', 2),
@@ -25,13 +27,47 @@
 		'',
 	].join('\n');
 
+	// With `?scenario=filtered`: a board filtered by the "urgent" tag, where the cards linked to the
+	// "Tagged" notes are visible and the other cards are hidden
+	const filteredNoteBody = [
+		'# Backlog',
+		'',
+		'## Untagged 1',
+		'',
+		'## Untagged 2',
+		'',
+		'## [Tagged 1](:/a1000000000000000000000000000000)',
+		'',
+		'# Doing',
+		'',
+		'## Untagged 3',
+		'',
+		'## [Tagged 2](:/a2000000000000000000000000000000)',
+		'',
+		'```kanban-settings',
+		'# Do not remove this block',
+		'filters: {"tagIds":["c1000000000000000000000000000000"]}',
+		'```',
+		'',
+	].join('\n');
+
+	const noteBody = scenario === 'filtered' ? filteredNoteBody : defaultNoteBody;
+
 	const note = { id: '0123456789abcdef0123456789abcdef', body: noteBody };
+
+	const urgentTag = { id: 'c1000000000000000000000000000000', title: 'urgent' };
+	const noteTags = {
+		'a1000000000000000000000000000000': [urgentTag],
+		'a2000000000000000000000000000000': [urgentTag],
+	};
 
 	// Other notes in the fake profile, which can be added to the board
 	const otherNotes = [
 		{ id: '11111111111111111111111111111111', title: 'Meeting notes', body: '' },
 		{ id: '22222222222222222222222222222222', title: 'Shopping list', body: '' },
 		{ id: '33333333333333333333333333333333', title: 'Meeting agenda', body: '' },
+		{ id: 'a1000000000000000000000000000000', title: 'Tagged 1', body: '' },
+		{ id: 'a2000000000000000000000000000000', title: 'Tagged 2', body: '' },
 	];
 
 	// Many notes with similar titles, to check that search results are capped
@@ -72,7 +108,11 @@
 		}),
 		shouldUseDarkColors: () => false,
 		getPluginAssetDir: () => '',
-		getTags: () => ({}),
+		getTags: (noteIds) => {
+			const output = {};
+			for (const noteId of noteIds) output[noteId] = noteTags[noteId] || [];
+			return output;
+		},
 		getNotes: (noteIds) => otherNotes.filter(n => noteIds.includes(n.id)),
 		// Very rough equivalent of the Joplin search: every word must be a prefix of a word in the title
 		searchNotes: (query) => {

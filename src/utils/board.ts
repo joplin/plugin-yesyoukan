@@ -1,3 +1,4 @@
+import { produce } from "immer";
 import { parseAsNoteLink } from "./noteParser";
 import { Board, Tag } from "./types";
 
@@ -79,4 +80,36 @@ export const getAllNoteIds = (board:Board) => {
 		}
 	}
 	return output;
+}
+
+// Moves a card to a stack, at the given index. When the board is filtered, the index is relative to
+// the visible cards of the destination stack (as reported by the drag and drop library), so it's
+// converted to an index in the full stack: the card is inserted before the visible card that is
+// currently at this index, or after the last visible card.
+export const moveCard = (board:Board, visibleBoard:Board, cardId:string, destinationStackId:string, destinationVisibleIndex:number) => {
+	return produce(board, draft => {
+		const [sourceStackIndex, sourceCardIndex] = findCardIndex(draft, cardId);
+		const [card] = draft.stacks[sourceStackIndex].cards.splice(sourceCardIndex, 1);
+
+		const destinationStack = draft.stacks[findStackIndex(draft, destinationStackId)];
+		const visibleCardIds = findStack(visibleBoard, destinationStackId).cards
+			.map(c => c.id)
+			.filter(id => id !== cardId);
+
+		const visibleIndexes:number[] = [];
+		for (const [index, c] of destinationStack.cards.entries()) {
+			if (visibleCardIds.includes(c.id)) visibleIndexes.push(index);
+		}
+
+		let insertIndex:number;
+		if (destinationVisibleIndex < visibleIndexes.length) {
+			insertIndex = visibleIndexes[destinationVisibleIndex];
+		} else if (visibleIndexes.length) {
+			insertIndex = visibleIndexes[visibleIndexes.length - 1] + 1;
+		} else {
+			insertIndex = destinationStack.cards.length;
+		}
+
+		destinationStack.cards.splice(insertIndex, 0, card);
+	});
 }
