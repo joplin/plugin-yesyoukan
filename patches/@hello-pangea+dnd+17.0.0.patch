@@ -1,0 +1,39 @@
+diff --git a/node_modules/@hello-pangea/dnd/dist/dnd.cjs.js b/node_modules/@hello-pangea/dnd/dist/dnd.cjs.js
+index 5ad692c..2a2ff32 100644
+--- a/node_modules/@hello-pangea/dnd/dist/dnd.cjs.js
++++ b/node_modules/@hello-pangea/dnd/dist/dnd.cjs.js
+@@ -5283,7 +5283,7 @@ function useKeyboardSensor(api) {
+ const idle = {
+   type: 'IDLE'
+ };
+-const timeForLongPress = 120;
++const timeForLongPress = 500; // Patched (was 120) - see plugin-yesyoukan issue #58
+ const forcePressThreshold = 0.15;
+ function getWindowBindings({
+   cancel,
+diff --git a/node_modules/@hello-pangea/dnd/dist/dnd.esm.js b/node_modules/@hello-pangea/dnd/dist/dnd.esm.js
+index 7328c12..3befd05 100644
+--- a/node_modules/@hello-pangea/dnd/dist/dnd.esm.js
++++ b/node_modules/@hello-pangea/dnd/dist/dnd.esm.js
+@@ -5281,7 +5281,7 @@ function useKeyboardSensor(api) {
+ const idle = {
+   type: 'IDLE'
+ };
+-const timeForLongPress = 120;
++const timeForLongPress = 500; // Patched (was 120) - see plugin-yesyoukan issue #58
+ const forcePressThreshold = 0.15;
+ function getWindowBindings({
+   cancel,
+diff --git a/node_modules/@hello-pangea/dnd/dist/dnd.js b/node_modules/@hello-pangea/dnd/dist/dnd.js
+index 858346c..528c1c7 100644
+--- a/node_modules/@hello-pangea/dnd/dist/dnd.js
++++ b/node_modules/@hello-pangea/dnd/dist/dnd.js
+@@ -6960,7 +6960,7 @@ ${latestSubscriptionCallbackError.current.stack}
+   const idle = {
+     type: 'IDLE'
+   };
+-  const timeForLongPress = 120;
++  const timeForLongPress = 500; // Patched (was 120) - see plugin-yesyoukan issue #58
+   const forcePressThreshold = 0.15;
+   function getWindowBindings({
+     cancel,

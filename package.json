@@ -7,7 +7,9 @@
     "prepare": "npm run dist:prod",
     "updateVersion": "webpack --env joplin-plugin-config=updateVersion",
     "update": "npm install -g generator-joplin && yo joplin --node-package-manager npm --update --force",
-    "test": "jest"
+    "test": "jest",
+    "test:e2e": "webpack --env joplin-plugin-config=buildExtraScripts && node --test tests/e2e/*.e2e.js",
+    "postinstall": "patch-package"
   },
   "license": "MIT",
   "keywords": [
@@ -26,6 +28,8 @@
     "fs-extra": "^10.1.0",
     "glob": "^8.0.3",
     "jest": "^29.7.0",
+    "patch-package": "^8.0.1",
+    "playwright-core": "^1.65.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "style-loader": "^4.0.0",

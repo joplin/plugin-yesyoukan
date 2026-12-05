@@ -358,6 +358,18 @@ ul, ol {
 	}
 }
 
+/* On mobile, a long press picks a card up (see patches/@hello-pangea+dnd*.patch). Text selection is disabled
+so that the OS does not also start selecting text on the same long press. */
+.platform-mobile .card {
+	-webkit-user-select: none;
+	user-select: none;
+
+	.note-editor {
+		-webkit-user-select: text;
+		user-select: text;
+	}
+}
+
 svg[data-icon] {
 	color: var(--joplin-color);
 }

@@ -1,0 +1,35 @@
+<!doctype html>
+<!--
+	Standalone page that loads the real board UI (dist/panel.js) outside of Joplin, with a fake
+	`webviewApi` (see mockWebviewApi.js). Used by the end-to-end tests to drive the board with
+	emulated touch input, as on the mobile app.
+-->
+<html>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<style>
+			/* Subset of the CSS variables that Joplin injects into plugin webviews */
+			:root {
+				--joplin-color: #32373f;
+				--joplin-background-color: #ffffff;
+				--joplin-background-color3: #f4f5f6;
+				--joplin-divider-color: #dddddd;
+				--joplin-selected-color: #e5e5e5;
+				--joplin-font-family: sans-serif;
+				--joplin-font-size: 14px;
+			}
+		</style>
+		<link rel="stylesheet" href="../../src/style/reset.css">
+		<link rel="stylesheet" href="../../src/style/main.css">
+		<script src="./mockWebviewApi.js"></script>
+	</head>
+	<body>
+		<div id="joplin-plugin-content-root">
+			<div id="joplin-plugin-content">
+				<div id="root" class="platform-mobile"></div>
+			</div>
+		</div>
+		<script src="../../dist/panel.js"></script>
+	</body>
+</html>
