@@ -54,13 +54,6 @@ const getPackageJson = () => {
 	return JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
 };
 
-const fixExports = () => {
-	const filePath = distDir + '/panel.js';
-	const content = fs.readFileSync(filePath, 'utf8');
-	const newContent = 'var exports = {};\n' + content;
-	fs.writeFileSync(filePath, newContent, 'utf8');
-}
-
 function validatePackageJson() {
 	const content = getPackageJson();
 	if (!content.name || content.name.indexOf('joplin-plugin-') !== 0) {
@@ -180,13 +173,9 @@ function onBuildCompleted() {
 }
 
 const baseConfig = {
-	// mode: 'production',
-	mode: 'development',
+	mode: 'production',
 	target: 'node',
-	// stats: 'errors-only',
-	infrastructureLogging: {
-		level: 'verbose',
-	},
+	stats: 'errors-only',
 	module: {
 		rules: [
 			{
@@ -194,20 +183,9 @@ const baseConfig = {
 				use: 'ts-loader',
 				exclude: /node_modules/,
 			},
-			{
-				test: /\.css$/i,
-				use: ["style-loader", "css-loader"],
-			},
 		],
 	},
-	cache: {
-		type: 'filesystem',
-		allowCollectingMemory: true,
-		buildDependencies: {
-			config: [__filename],
-		},
-		cacheDirectory: path.resolve(__dirname, 'cache', 'webpack'),
-	},
+	...userConfig.webpackOverrides,
 };
 
 const pluginConfig = { ...baseConfig, entry: './src/index.ts',
@@ -244,13 +222,45 @@ const pluginConfig = { ...baseConfig, entry: './src/index.ts',
 		}),
 	] };
 
-const extraScriptConfig = { ...baseConfig, target:'web', resolve: {
-	alias: {
-		api: path.resolve(__dirname, 'api'),
+
+// These libraries can be included with require(...) or
+// joplin.require(...) from content scripts.
+const externalContentScriptLibraries = [
+	'@codemirror/view',
+	'@codemirror/state',
+	'@codemirror/search',
+	'@codemirror/language',
+	'@codemirror/autocomplete',
+	'@codemirror/commands',
+	'@codemirror/highlight',
+	'@codemirror/lint',
+	'@codemirror/lang-html',
+	'@codemirror/lang-markdown',
+	'@codemirror/language-data',
+	'@lezer/common',
+	'@lezer/markdown',
+	'@lezer/highlight',
+];
+
+const extraScriptExternals = {};
+for (const library of externalContentScriptLibraries) {
+	extraScriptExternals[library] = { commonjs: library };
+}
+
+const extraScriptConfig = {
+	...baseConfig,
+	resolve: {
+		alias: {
+			api: path.resolve(__dirname, 'api'),
+		},
+		fallback: moduleFallback,
+		extensions: ['.js', '.tsx', '.ts', '.json'],
 	},
-	fallback: moduleFallback,
-	extensions: ['.js', '.tsx', '.ts', '.json'],
-} };
+
+	// We support requiring @codemirror/... libraries through require('@codemirror/...')
+	externalsType: 'commonjs',
+	externals: extraScriptExternals,
+};
 
 const createArchiveConfig = {
 	stats: 'errors-only',
@@ -364,13 +374,9 @@ function main(environ) {
 	// If we are running the first config step, we clean up and create the build
 	// directories.
 	if (configName === 'buildMain') {
-		// fs.removeSync(distDir);
+		fs.removeSync(distDir);
 		fs.removeSync(publishDir);
 		fs.mkdirpSync(publishDir);
-	}
-
-	if (configName === 'createArchive') {
-		fixExports();
 	}
 
 	if (configName === 'updateVersion') {
