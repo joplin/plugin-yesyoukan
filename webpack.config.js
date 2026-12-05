@@ -172,8 +172,10 @@ function onBuildCompleted() {
 	}
 }
 
+const isDev = process.env.NODE_ENV !== 'production';
+
 const baseConfig = {
-	mode: 'production',
+	mode: isDev ? 'development' : 'production',
 	target: 'node',
 	stats: 'errors-only',
 	module: {
@@ -185,6 +187,14 @@ const baseConfig = {
 			},
 		],
 	},
+	...(isDev ? {
+		cache: {
+			type: 'filesystem',
+			allowCollectingMemory: true,
+			buildDependencies: { config: [__filename] },
+			cacheDirectory: path.resolve(__dirname, 'cache', 'webpack'),
+		},
+	} : {}),
 	...userConfig.webpackOverrides,
 };
 
