@@ -6,16 +6,9 @@ const logger = Logger.create('YesYouCan: processRenderedCards');
 export const cardIdPlaceHolder = 'YESYOUCANCARDIDTHATNEEDSTOBECHANGED';
 export const titleBodyDivider = 'YESYOUKANTITLEBODYMARKER';
 export const cardDivider = 'YESYOUKANCARDDIVIDER';
-const backtickEscape = 'YESYOUKANBACKTICK';
-const backtickEscapeRegex = new RegExp(backtickEscape, 'g');
 
 const cardIdRegex = new RegExp(cardIdPlaceHolder, 'g');
 const checkboxRegex = new RegExp('checkboxclick:(unchecked|checked):([0-9]+)', 'g');
-
-// Escape backticks to prevent markdown code blocks from interfering with our dividers
-const escapeBackticks = (s: string) => s.replace(/`/g, backtickEscape);
-// Unescape backticks in the rendered HTML
-const unescapeBackticks = (s: string) => s.replace(backtickEscapeRegex, '`');
 
 // Some Markdown features apply to the whole document rather than to the block where they appear:
 // a table of contents lists all the headings of the document, footnotes are collected at the end of
@@ -31,8 +24,54 @@ const standaloneRenderingRegexes = [
 	/^ {0,3}\*?\[[^\]]+\]:/m,
 ];
 
+// Some blocks continue until they are explicitly closed: code fences, math blocks, HTML comments
+// and some HTML elements. If a card leaves one of them open, it would swallow the dividers and the
+// content of all the following cards of the big document (see #91), so the card is rendered on its
+// own instead. This errs on the side of detecting too many blocks, which is harmless since the card
+// is then just rendered separately.
+export const hasUnclosedBlock = (markdown:string) => {
+	let openFence:string|null = null;
+	let mathBlockOpen = false;
+
+	for (const rawLine of markdown.split('\n')) {
+		// Remove the blockquote and list item markers, so that the blocks inside them are detected too
+		const line = rawLine.replace(/^\s*((>|[-*+]|\d+[.)])\s*)*/, '').trimEnd();
+
+		if (openFence) {
+			const closingFence = line.match(/^(`{3,}|~{3,})$/);
+			if (closingFence && closingFence[1][0] === openFence[0] && closingFence[1].length >= openFence.length) {
+				openFence = null;
+			}
+			continue;
+		}
+
+		const openingFence = line.match(/^(`{3,})[^`]*$/) || line.match(/^(~{3,})/);
+		if (openingFence) {
+			openFence = openingFence[1];
+			continue;
+		}
+
+		if (line.startsWith('$$')) {
+			const isSingleLine = line.length > 4 && line.endsWith('$$');
+			if (!isSingleLine) mathBlockOpen = !mathBlockOpen;
+		}
+	}
+
+	if (openFence || mathBlockOpen) return true;
+
+	if (markdown.lastIndexOf('<!--') > markdown.lastIndexOf('-->')) return true;
+
+	for (const tagName of ['pre', 'script', 'style', 'textarea']) {
+		const openingCount = (markdown.match(new RegExp(`<${tagName}[\\s>]`, 'gi')) || []).length;
+		const closingCount = (markdown.match(new RegExp(`</${tagName}>`, 'gi')) || []).length;
+		if (openingCount > closingCount) return true;
+	}
+
+	return false;
+}
+
 export const needsStandaloneRendering = (markdown:string) => {
-	return standaloneRenderingRegexes.some(regex => regex.test(markdown));
+	return standaloneRenderingRegexes.some(regex => regex.test(markdown)) || hasUnclosedBlock(markdown);
 }
 
 interface CardMarkdown {
@@ -64,9 +103,9 @@ const renderCardGroup = async (
 	for (const card of cards) {
 		if (bigDoc.length) bigDoc.push(cardDivider);
 
-		bigDoc.push(escapeBackticks(card.title));
+		bigDoc.push(card.title);
 		bigDoc.push(titleBodyDivider);
-		bigDoc.push(escapeBackticks(card.body));
+		bigDoc.push(card.body);
 
 		// Title Card 1
 		//
@@ -115,10 +154,6 @@ const renderCardGroup = async (
 		bodyHtml = bodyHtml.replace(checkboxRegex, (_s:string, checkedStatus:string, lineNumber:string) => {
 			return `checkboxclick:${checkedStatus}:${Number(lineNumber) - bodyLineIndex}`;
 		});
-
-		// Restore escaped backticks
-		titleHtml = unescapeBackticks(titleHtml);
-		bodyHtml = unescapeBackticks(bodyHtml);
 
 		rendered[cardId] = { titleHtml, bodyHtml, renderResult: bigDocResult };
 
@@ -171,7 +206,7 @@ export default async (
 
 		const card:CardMarkdown = { cardId, title: titleToRender, body: bodyToRender };
 
-		if (needsStandaloneRendering(bodyToRender)) {
+		if (needsStandaloneRendering(titleToRender + '\n' + bodyToRender)) {
 			standaloneCards.push(card);
 		} else {
 			batchedCards.push(card);

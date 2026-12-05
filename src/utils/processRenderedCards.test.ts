@@ -1,5 +1,5 @@
 import { parseNote } from "./noteParser";
-import processRenderedCards, { needsStandaloneRendering } from "./processRenderedCards";
+import processRenderedCards, { hasUnclosedBlock, needsStandaloneRendering } from "./processRenderedCards";
 import { CardToRender, RenderResult } from "./types";
 
 const docMarkdown = `# Backlog
@@ -281,7 +281,7 @@ const x = 1;
 			}
 		}
 
-		// Simulate proper rendering with backticks escaped and then unescaped
+		// Simulate the rendered code block (see processRenderedCards.realRenderer.test.ts for the real renderer)
 		const properHtml = `<div id="rendered-md"><p>Card with code</p>
 <p>YESYOUKANTITLEBODYMARKER</p>
 <pre><code class="language-javascript">const x = 1;
@@ -390,6 +390,36 @@ const x = 1;
 
 		for (const [markdown, expected] of testCases) {
 			expect([markdown, needsStandaloneRendering(markdown)]).toEqual([markdown, expected]);
+		}
+	});
+
+	it('should detect the blocks that are left open', () => {
+		const testCases:[string, boolean][] = [
+			['```js\nconst x = 1;\n```', false],
+			['```js\nconst x = 1;', true],
+			['Text\n\n```\ncode', true],
+			['````\n```\nstill code\n````', false],
+			['````\ncode\n```', true],
+			['~~~\ncode\n~~~', false],
+			['~~~\ncode\n```', true],
+			['> ```\n> code', true],
+			['- ```\n  code\n  ```', false],
+			['Inline `code` here', false],
+			['Some ``` inline backticks', false],
+			['$$\nx^2\n$$', false],
+			['$$\nx^2', true],
+			['$$x^2$$', false],
+			['<!-- comment -->', false],
+			['<!-- comment', true],
+			['<pre>\ncode\n</pre>', false],
+			['<pre>\ncode', true],
+			['<pre class="x">', true],
+			['<b>bold</b>', false],
+		];
+
+		for (const [markdown, expected] of testCases) {
+			expect([markdown, hasUnclosedBlock(markdown)]).toEqual([markdown, expected]);
+			if (expected) expect(needsStandaloneRendering(markdown)).toBe(true);
 		}
 	});
 
