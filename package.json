@@ -1,6 +1,6 @@
 {
   "name": "joplin-plugin-yesyoukan",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "scripts": {
     "dist": "NODE_ENV=development webpack --env joplin-plugin-config=buildMain && NODE_ENV=development webpack --env joplin-plugin-config=buildExtraScripts && NODE_ENV=development webpack --env joplin-plugin-config=createArchive",
     "dist:prod": "NODE_ENV=production webpack --env joplin-plugin-config=buildMain && NODE_ENV=production webpack --env joplin-plugin-config=buildExtraScripts && NODE_ENV=production webpack --env joplin-plugin-config=createArchive",
