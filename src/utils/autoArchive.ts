@@ -39,13 +39,13 @@ export const recordLastStackAddedDates = async (board: Board, lastStackAddedDate
 			validHashes.push(hash);
 		}
 
-		// Now remove all the info for hashes that don't have a matching note (card has been deleted
-		// or changed)
-		for (const [, cardHashes] of Object.entries(draft)) {
-			for (const [cardHash, ] of Object.entries(cardHashes)) {
-				if (!validHashes.includes(cardHash)) {
-					delete cardHashes[cardHash]; 
-				}
+		// Now remove all the info for hashes that don't have a matching card on this board (card
+		// has been deleted or changed). The dates of the other boards must be left alone, since
+		// their cards are not in `validHashes`.
+		const boardDates = draft[board.noteId] || {};
+		for (const cardHash of Object.keys(boardDates)) {
+			if (!validHashes.includes(cardHash)) {
+				delete boardDates[cardHash];
 			}
 		}
 	});

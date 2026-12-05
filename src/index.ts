@@ -1,10 +1,11 @@
 import joplin from 'api';
-import { Board, LastStackAddedDates, IpcMessage, Note, pluginSettingItems, settingSectionName } from './utils/types';
+import { Board, IpcMessage, Note, pluginSettingItems, settingSectionName } from './utils/types';
 import { noteIsBoard, parseNote, serializeBoard } from './utils/noteParser';
 import Logger, { TargetType } from '@joplin/utils/Logger';
 import { MenuItemLocation, ToolbarButtonLocation } from 'api/types';
 import messageHandlers from './messageHandlers';
-import { processAutoArchiving, recordLastStackAddedDates } from './utils/autoArchive';
+import { processAutoArchiving } from './utils/autoArchive';
+import { getArchiveNoteIds, saveLastStackAddedDates } from './autoArchiveSettings';
 import noteFields from './utils/noteFields';
 import uuid from './utils/uuid';
 
@@ -104,42 +105,38 @@ const registerEditorPlugin = async () => {
 	});
 };
 
-const getArchiveNoteIds = async() => {
-	const s = await joplin.settings.value('archiveNoteIds');
-	if (!s) return [];
-
-	const archiveNoteIds = JSON.parse(s) as Record<string, string>;
-	return archiveNoteIds;
-};
-
 const getArchiveNote = async(noteId:string):Promise<Note|null> => {
 	const archiveNoteIds = await getArchiveNoteIds();
 	const archiveNoteId = archiveNoteIds[noteId];
 
 	if (!archiveNoteId) return null;
 
-	const note = await joplin.data.get(['notes', archiveNoteId], { fields: ['id', 'title', 'body', 'deleted_time', 'parent_id'] });
-	return note && !note.deleted_time ? note : null;
+	try {
+		const note = await joplin.data.get(['notes', archiveNoteId], { fields: ['id', 'title', 'body', 'deleted_time', 'parent_id'] });
+		return note && !note.deleted_time ? note : null;
+	} catch (error) {
+		// The archive note has been permanently deleted - a new one will be created
+		logger.info('getArchiveNote: Could not load archive note:', archiveNoteId, error);
+		return null;
+	}
 }
 
 const handleAutoArchiving = async () => {
-	const settings = (await joplin.settings.values(['lastStackAddedDates', 'autoArchiveDelayDays']));
-	let lastStackAddedDates = settings.lastStackAddedDates as LastStackAddedDates;
-	const autoArchiveDelayDays = settings.autoArchiveDelayDays as number;
-
+	const autoArchiveDelayDays = await joplin.settings.value('autoArchiveDelayDays') as number;
 	if (!autoArchiveDelayDays) return null;
 
 	const selectedNote:Note = await joplin.workspace.selectedNote();
 
 	logger.info('handleAutoArchiving: Selected note:', selectedNote);
 
-	const existingArchiveIds = Object.values((await getArchiveNoteIds())) as string[];
-	if (existingArchiveIds.includes(selectedNote.id)) {
+	const board = await parseNote(selectedNote.id, selectedNote.body);
+
+	// Also returns null if the note is an archive
+	const lastStackAddedDates = await saveLastStackAddedDates(board);
+	if (!lastStackAddedDates) {
 		logger.info('handleAutoArchiving: Note is an archive - not running auto-archiving');
 		return null;
 	}
-
-	const board = await parseNote(selectedNote.id, selectedNote.body);
 
 	const archiveNote = await getArchiveNote(selectedNote.id);
 	let archiveBoard:Board;
@@ -162,13 +159,6 @@ const handleAutoArchiving = async () => {
 		}
 	}
 	
-	const newDates = await recordLastStackAddedDates(board, lastStackAddedDates);
-
-	if (newDates !== lastStackAddedDates) {
-		await joplin.settings.setValue('lastStackAddedDates', newDates);
-		lastStackAddedDates = newDates;
-	}
-
 	// Keep this to display the list of hashes:
 
 	// const logInfo:Record<string, string> = {};

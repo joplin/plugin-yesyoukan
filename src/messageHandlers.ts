@@ -4,6 +4,7 @@ import joplin from "api";
 import { boardsEqual, noteIsBoard, parseAsNoteLink, parseNote, serializeBoard } from "./utils/noteParser";
 import { addCardToBoard, MovedCard } from "./utils/moveCard";
 import { getNotesTags } from "./utils/tags";
+import { saveLastStackAddedDates } from "./autoArchiveSettings";
 import { msleep } from "./utils/time";
 import processRenderedCards from "./utils/processRenderedCards";
 import { toggleCheckbox } from "./utils/renderMarkupUtils";
@@ -33,6 +34,9 @@ const setNoteHandler = async (editorHandle: ViewHandle, selectedNote: Note, mess
 			noteId: messageNote.id,
 			body: messageNote.body,
 		});
+
+		// For auto-archiving: if a card has just been moved to the last stack, the delay starts now
+		await saveLastStackAddedDates(newBoard);
 	}
 }
 

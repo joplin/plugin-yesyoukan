@@ -110,6 +110,26 @@ describe('autoArchive', () => {
 		expect(lastStackAddedDates['1234'][cardHash3]).toBeGreaterThanOrEqual(beforeTime);
 	});
 
+	it('should not clear the recorded dates of other boards', async () => {
+		const board1 = createTestBoard();
+		const board2 = createTestBoard();
+		board2.noteId = '5678';
+		board2.stacks[0].cards = [createCard('three')];
+
+		const cardHash1 = await createCardHash(board1.stacks[0].cards[0]);
+
+		let lastStackAddedDates = await recordLastStackAddedDates(board1, {});
+		const board1Dates = lastStackAddedDates['1234'];
+
+		// Opening another board, or saving it, must not reset the dates of the first board -
+		// otherwise its cards are never archived if the user switches between boards
+		lastStackAddedDates = await recordLastStackAddedDates(board2, lastStackAddedDates);
+
+		expect(lastStackAddedDates['1234']).toEqual(board1Dates);
+		expect(lastStackAddedDates['1234'][cardHash1]).toBeTruthy();
+		expect(Object.keys(lastStackAddedDates['5678']).length).toBe(1);
+	});
+
 	it('should auto-archive cards', async () => {
 		const board = createTestBoard();
 		const archive = createTestBoard();
