@@ -54,7 +54,32 @@
 		'',
 	].join('\n');
 
-	const noteBody = scenario === 'filtered' ? filteredNoteBody : defaultNoteBody;
+	// With `?scenario=longCode`: a card with a code block that contains a very long line (see issue #99)
+	const longCodeNoteBody = [
+		'# Backlog',
+		'',
+		'## Backlog 1',
+		'',
+		'# Doing',
+		'',
+		'## Card with code',
+		'',
+		'```shell',
+		'firewall-cmd --permanent --zone=example' + ' --add-rich-rule=\'rule family="ipv4" source address="10.0.0.100" drop\''.repeat(10),
+		'```',
+		'',
+		'# Done',
+		'',
+		'## Done 1',
+		'',
+		'```kanban-settings',
+		'# Do not remove this block',
+		'```',
+		'',
+	].join('\n');
+
+	const noteBodies = { filtered: filteredNoteBody, longCode: longCodeNoteBody };
+	const noteBody = noteBodies[scenario] || defaultNoteBody;
 
 	const note = { id: '0123456789abcdef0123456789abcdef', body: noteBody };
 
@@ -83,13 +108,36 @@
 		.replace(/</g, '&lt;')
 		.replace(/>/g, '&gt;');
 
-	const renderResult = (html) => ({ html, pluginAssets: [], cssStrings: [] });
+	// Like Joplin, code blocks are horizontally scrollable
+	const renderResult = (html) => ({ html, pluginAssets: [], cssStrings: ['pre.hljs { overflow-x: auto; }'] });
+
+	// Each line is a paragraph, and fenced code blocks are rendered like Joplin does
+	const renderBody = (body) => {
+		const output = [];
+		let codeLines = null;
+		for (const line of body.split('\n')) {
+			if (line.startsWith('```')) {
+				if (codeLines) {
+					output.push('<pre class="hljs"><code>' + escapeHtml(codeLines.join('\n')) + '</code></pre>');
+					codeLines = null;
+				} else {
+					codeLines = [];
+				}
+			} else if (codeLines) {
+				codeLines.push(line);
+			} else {
+				output.push('<p>' + escapeHtml(line) + '</p>');
+			}
+		}
+		return output.join('');
+	};
 
 	const settings = {
 		stackWidth: 270,
 		confirmKey: 'Enter',
 		newlineKey: 'Shift+Enter',
-		stackDynamicWidth: false,
+		// Can be enabled with `?stackDynamicWidth=1`
+		stackDynamicWidth: !!new URLSearchParams(location.search).get('stackDynamicWidth'),
 		cardDoubleClickAction: 'openInBoard',
 		cardDoubleClickAltAction: 'openInNote',
 		autoArchiveDelayDays: 0,
@@ -148,13 +196,9 @@
 			const cards = JSON.parse(value);
 			const output = {};
 			for (const [cardId, card] of Object.entries(cards)) {
-				const bodyHtml = card.cardBody
-					.split('\n')
-					.map(line => '<p>' + escapeHtml(line) + '</p>')
-					.join('');
 				output[cardId] = {
 					title: renderResult(escapeHtml(card.cardTitle)),
-					body: renderResult(bodyHtml),
+					body: renderResult(renderBody(card.cardBody)),
 					noteExists: card.source === 'note' && otherNotes.some(n => n.id === card.noteId),
 					todo_due: 0,
 					todo_completed: 0,

@@ -24,7 +24,15 @@ export default (props:Props) => {
 				}
 			`);
 		} else {
+			// By default, a flex item cannot be narrower than its content, so without `min-width: 0`
+			// a card with wide content, such as a code block with a long line, would make all the
+			// stacks wider than the window (see issue #99). Instead, the content scrolls within the
+			// card.
 			styles.push( `
+				.stacks > .stacks-inner {
+					min-width: 0;
+				}
+
 				.stack {
 					min-width: 10px;
 				}
