@@ -54,11 +54,16 @@
 		'',
 	].join('\n');
 
-	// With `?scenario=longCode`: a card with a code block that contains a very long line (see issue #99)
+	// With `?scenario=longCode`: a card with a code block that contains a very long line (see issue #99),
+	// and cards with long words that cannot be wrapped at a space
 	const longCodeNoteBody = [
 		'# Backlog',
 		'',
 		'## Backlog 1',
+		'',
+		'See https://example.com/a/very/long/url/that/has/no/spaces/at/all/and/keeps/going/and/going/forever.html',
+		'',
+		'## Averyveryveryverylongtitlewithoutanyspacesthatdoesnotfitinthecard',
 		'',
 		'# Doing',
 		'',

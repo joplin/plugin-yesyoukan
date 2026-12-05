@@ -262,6 +262,10 @@ ul, ol {
 		flex-direction: column;
 		max-height: 100%;
 		min-height: 100%;
+		/* Words that do not fit on one line, such as long URLs, are broken instead of being cut off
+		at the edge of the card. This has no effect on code blocks, which are not wrapped and scroll
+		instead. */
+		overflow-wrap: break-word;
 
 		> .tags {
 			display: flex;
@@ -308,6 +312,11 @@ ul, ol {
 				font-weight: bold;
 				margin-bottom: 0;
 				margin-top: 0;
+				/* Allows the title to be narrower than its longest word, so that the word is broken
+				and the kebab button stays in the card. Unlike `break-word`, `anywhere` lets the title
+				shrink, which is needed since it is a flex item. */
+				min-width: 0;
+				overflow-wrap: anywhere;
 
 				/* The title is rendered as HTML using `renderMarkup` and is going to be inside a
 				<P> tag with a bottom margin. So we need to clear it here. */
