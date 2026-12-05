@@ -34,8 +34,12 @@ import { applyFilters } from "../../utils/filters";
 import { produce } from "immer";
 import useContextMenu from "./hooks/useContextMenu";
 import useHandleLastStackDrop from "./hooks/useHandleLastStackDrop";
+import NoteSearchDialog from "../NoteSearchDialog";
+import { getAllNoteIds } from "../../utils/board";
 
 declare var webviewApi: WebviewApi;
+
+const logger = Logger.create('YesYouKan: App');
 
 setupFontAwesome();
 
@@ -46,6 +50,7 @@ export default () => {
 	const afterSetNoteAction = useRef<AfterSetNoteAction|null>(null);
 	const [dialogConfig, setDialogConfig] = useState<DialogConfig|null>(null);
 	const [filterDialogShown, setFilterDialogShown] = useState(false);
+	const [noteSearchStackId, setNoteSearchStackId] = useState<string|null>(null);
 	
 	const { board: filteredBoard, totalCardCount: filterTotalCardCount, visibleCardCount: filterVisibleCardCount } = useMemo(() => {
 		return applyFilters(board);
@@ -206,6 +211,35 @@ export default () => {
 		stackWidth: effectiveBoardSettings.stackWidth,
 	});
 
+	// The callback can wait for a long time while the GotoAnything dialog is open, so it reads the
+	// latest drop handler (and therefore the latest board) through a ref.
+	const onStackDropRef = useRef(onStackDrop);
+	onStackDropRef.current = onStackDrop;
+
+	const onAddExistingNote = useCallback<StackEventHandler>(async (event) => {
+		if (platform === 'desktop') {
+			try {
+				const noteId = await webviewApi.postMessage<string|null>({ type: 'pickNoteWithGotoAnything' });
+				if (noteId) void onStackDropRef.current({ stackId: event.stackId, noteIds: [noteId] });
+				return;
+			} catch (error) {
+				logger.warn('Could not use GotoAnything - falling back to the search dialog:', error);
+			}
+		}
+
+		setNoteSearchStackId(event.stackId);
+	}, [platform]);
+
+	const onNoteSearchCancel = useCallback(() => {
+		setNoteSearchStackId(null);
+	}, []);
+
+	const onNoteSearchSelect = useCallback((noteId:string) => {
+		setNoteSearchStackId(null);
+		// Same as dropping the note on the stack
+		void onStackDrop({ stackId: noteSearchStackId, noteIds: [noteId] });
+	}, [noteSearchStackId, onStackDrop]);
+
 	const onFilter = useCallback(() => {
 		setFilterDialogShown(true);
 	}, []);
@@ -256,6 +290,7 @@ export default () => {
 				onDuplicateCard={onDuplicateCard}
 				onEditSettings={onEditStackSettings}
 				onToggleCollapsed={onToggleStackCollapsed}
+				onAddExistingNote={onAddExistingNote}
 				showCardBody={effectiveBoardSettings.showCardBody}
 				onDrop={onStackDrop}
 				isLast={index === board.stacks.length - 1}
@@ -316,12 +351,26 @@ export default () => {
 		);
 	}
 
+	const renderNoteSearchDialog = () => {
+		if (!noteSearchStackId) return null;
+
+		return (
+			<NoteSearchDialog
+				webviewApi={webviewApi}
+				excludedNoteIds={[board.noteId, ...getAllNoteIds(board)]}
+				onSelect={onNoteSearchSelect}
+				onCancel={onNoteSearchCancel}
+			/>
+		);
+	}
+
 	return (
 		<ThemeProvider theme={theme}>
 			<div className="app">
 				<style>{appStyle}</style>
 				{renderSettingsDialog()}
 				{renderFilterDialog()}
+				{renderNoteSearchDialog()}
 				<Toolbar buttons={toolbarButtons}/>
 				<div className="stacks">
 					<DragDropContext onDragEnd={onDragEnd}>

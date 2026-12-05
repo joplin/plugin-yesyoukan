@@ -8,7 +8,7 @@
     "updateVersion": "webpack --env joplin-plugin-config=updateVersion",
     "update": "npm install -g generator-joplin && yo joplin --node-package-manager npm --update --force",
     "test": "jest",
-    "test:e2e": "webpack --env joplin-plugin-config=buildExtraScripts && node --test tests/e2e/*.e2e.js",
+    "test:e2e": "webpack --env joplin-plugin-config=buildExtraScripts && node --test --test-timeout=60000 tests/e2e/*.e2e.js",
     "postinstall": "patch-package"
   },
   "license": "MIT",

@@ -30,6 +30,13 @@
 				<div id="root" class="platform-mobile"></div>
 			</div>
 		</div>
+		<script>
+			// Platform can be set with `?platform=desktop`. Defaults to mobile.
+			(function() {
+				const platform = new URLSearchParams(location.search).get('platform') || 'mobile';
+				document.getElementById('root').className = 'platform-' + platform;
+			})();
+		</script>
 		<script src="../../dist/panel.js"></script>
 	</body>
 </html>

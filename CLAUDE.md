@@ -9,6 +9,9 @@
   events are sent through Chromium's real input pipeline via CDP `Input.dispatchTouchEvent`.
 - The e2e tests need Playwright's own browser: `npx playwright-core install chromium-headless-shell`.
   Never point them at a locally installed Chrome.
+- To debug the board in the harness, build an unminified bundle with
+  `npx webpack --env joplin-plugin-config=buildExtraScripts --mode development` to get readable stack traces
+  and React warnings.
 - If the board UI starts sending a new `webviewApi` message type, add a handler to the mock; unknown
   types are recorded in `window.__test.unhandledMessages`.
 

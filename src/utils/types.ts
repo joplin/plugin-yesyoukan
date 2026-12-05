@@ -11,6 +11,14 @@ export interface Note {
 	deleted_time: number;
 }
 
+// Also the maximum page size of the Joplin data API
+export const maxNoteSearchResults = 100;
+
+export interface NoteSearchResult {
+	id: string;
+	title: string;
+}
+
 export interface Tag {
 	id: string;
 	title: string;
@@ -91,6 +99,8 @@ export type IpcMessageType =
 	'openNote' |
 	'deleteNote' |
 	'getTags' |
+	'searchNotes' |
+	'pickNoteWithGotoAnything' |
 	'setNoteCheckbox' |
 	'shouldUseDarkColors';
 

@@ -1,12 +1,12 @@
 import Logger from "@joplin/utils/Logger";
-import { CardToRender, IpcMessage, IpcMessageType, Note, RenderedCard, RenderResult, pluginSettingItems } from "./utils/types";
+import { CardToRender, IpcMessage, IpcMessageType, Note, NoteSearchResult, RenderedCard, RenderResult, maxNoteSearchResults, pluginSettingItems } from "./utils/types";
 import joplin from "api";
 import { boardsEqual, parseAsNoteLink, parseNote } from "./utils/noteParser";
 import { msleep } from "./utils/time";
 import processRenderedCards from "./utils/processRenderedCards";
 import { toggleCheckbox } from "./utils/renderMarkupUtils";
 import noteFields from './utils/noteFields';
-import { ViewHandle } from "api/types";
+import { ModelType, ViewHandle } from "api/types";
 
 const logger = Logger.create('YesYouCan: messageHandler');
 
@@ -61,6 +61,37 @@ const messageHandlers = (
 		return notes;
 	},
 	
+	// Used on mobile, where the GotoAnything dialog is not available
+	'searchNotes': async (message:IpcMessage):Promise<NoteSearchResult[]> => {
+		// Each word is prefix-matched, so that results show up while the user is typing. Characters
+		// that have a special meaning in the Joplin search syntax are removed.
+		const words = ((message.value as string) || '')
+			.split(/\s+/)
+			.map(w => w.replace(/["*]/g, '').replace(/^-+/, ''))
+			.filter(w => !!w);
+
+		if (!words.length) return [];
+
+		const result = await joplin.data.get(['search'], {
+			query: words.map(w => w + '*').join(' '),
+			fields: ['id', 'title', 'deleted_time'],
+			limit: maxNoteSearchResults,
+		});
+
+		return (result.items as Note[])
+			.filter(n => !n.deleted_time)
+			.map(n => ({ id: n.id, title: n.title }));
+	},
+
+	// Used on desktop. Returns the ID of the note picked by the user, or null if they picked something
+	// else. If the user closes the dialog without picking anything, the command never returns.
+	'pickNoteWithGotoAnything': async () => {
+		const titleOnlyMode = 1; // Same mode as the app's "Link to note" command
+		const result = await joplin.commands.execute('gotoAnything', 'controlledApi', { mode: titleOnlyMode });
+		if (!result || result.type !== ModelType.Note) return null;
+		return result.item.id as string;
+	},
+
 	'shouldUseDarkColors': async () => {
 		return joplin.shouldUseDarkColors();
 	},

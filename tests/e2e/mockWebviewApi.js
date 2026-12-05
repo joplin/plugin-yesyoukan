@@ -27,6 +27,18 @@
 
 	const note = { id: '0123456789abcdef0123456789abcdef', body: noteBody };
 
+	// Other notes in the fake profile, which can be added to the board
+	const otherNotes = [
+		{ id: '11111111111111111111111111111111', title: 'Meeting notes', body: '' },
+		{ id: '22222222222222222222222222222222', title: 'Shopping list', body: '' },
+		{ id: '33333333333333333333333333333333', title: 'Meeting agenda', body: '' },
+	];
+
+	// Many notes with similar titles, to check that search results are capped
+	for (let i = 1; i <= 150; i++) {
+		otherNotes.push({ id: 'f' + i.toString(16).padStart(31, '0'), title: 'Project ' + i, body: '' });
+	}
+
 	const escapeHtml = (s) => s
 		.replace(/&/g, '&amp;')
 		.replace(/</g, '&lt;')
@@ -56,7 +68,20 @@
 		shouldUseDarkColors: () => false,
 		getPluginAssetDir: () => '',
 		getTags: () => ({}),
-		getNotes: () => [],
+		getNotes: (noteIds) => otherNotes.filter(n => noteIds.includes(n.id)),
+		// Very rough equivalent of the Joplin search: every word must be a prefix of a word in the title
+		searchNotes: (query) => {
+			const words = (query || '').toLowerCase().split(/\s+/).filter(w => !!w);
+			return otherNotes
+				.filter(n => {
+					const titleWords = n.title.toLowerCase().split(/\s+/);
+					return words.every(w => titleWords.some(tw => tw.startsWith(w)));
+				})
+				.map(n => ({ id: n.id, title: n.title }));
+		},
+		// Simulates the user picking a note in the GotoAnything dialog (desktop only). Tests set
+		// `window.__test.gotoAnythingNoteId` to choose which note is picked.
+		pickNoteWithGotoAnything: () => window.__test.gotoAnythingNoteId,
 		renderBodies: (value) => {
 			const cards = JSON.parse(value);
 			const output = {};
@@ -68,7 +93,7 @@
 				output[cardId] = {
 					title: renderResult(escapeHtml(card.cardTitle)),
 					body: renderResult(bodyHtml),
-					noteExists: false,
+					noteExists: card.source === 'note' && otherNotes.some(n => n.id === card.noteId),
 					todo_due: 0,
 					todo_completed: 0,
 					is_todo: 0,
@@ -89,6 +114,7 @@
 
 	window.__test = {
 		savedBodies: [],
+		gotoAnythingNoteId: null,
 		unhandledMessages: [],
 	};
 

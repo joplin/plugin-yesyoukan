@@ -57,6 +57,7 @@ interface Props {
 	onDelete: StackEventHandler;
 	onEditSettings: StackEventHandler;
 	onToggleCollapsed: StackEventHandler;
+	onAddExistingNote: StackEventHandler;
 	onAddCard: AddCardEventHandler;
 	onDeleteCard: CardDeleteEventHandler;
 	onDrop: StackDropEventHandler;
@@ -140,10 +141,12 @@ export default (props:Props) => {
 			props.onDelete({ stackId: props.value.id });
 		} else if (event.itemId === 'editSettings') {
 			props.onEditSettings({ stackId: props.value.id });
+		} else if (event.itemId === 'addExistingNote') {
+			props.onAddExistingNote({ stackId: props.value.id });
 		} else {
 			throw new Error('Unknown item ID: ' + event.itemId);
 		}
-	}, [onStartEditing, props.value.id, props.onDelete]);
+	}, [onStartEditing, props.value.id, props.onDelete, props.onEditSettings, props.onAddExistingNote]);
 
 	const onAddCard = useCallback(() => {
 		props.onAddCard({ stackId: props.value.id });
@@ -179,6 +182,13 @@ export default (props:Props) => {
 				<Button title="Add card" icon="plus" onClick={onAddCard} />
 				<KebabButton
 					menuItems={[
+						{
+							id: 'addExistingNote',
+							label: 'Add existing note...',
+						},
+						{
+							isDivider: true,
+						},
 						{
 							id: 'edit',
 							label: 'Edit',
