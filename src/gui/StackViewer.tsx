@@ -54,6 +54,7 @@ interface Props {
 	onEditCardSettings: CardHandler;
 	onTitleChange: TitleChangeEventHandler;
 	onDuplicateCard: CardHandler;
+	onMoveCardToBoard: CardHandler;
 	onDelete: StackEventHandler;
 	onEditSettings: StackEventHandler;
 	onToggleCollapsed: StackEventHandler;
@@ -225,6 +226,7 @@ export default (props:Props) => {
 				onOpenAssociatedNote={props.onOpenAssociatedNote}
 				onEditSettings={props.onEditCardSettings}
 				onDuplicate={props.onDuplicateCard}
+				onMoveToBoard={props.onMoveCardToBoard}
 				showCardBody={props.showCardBody}
 				isLast={index === props.value.cards.length - 1}
 				platform={props.platform}

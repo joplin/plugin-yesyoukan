@@ -4,11 +4,16 @@ import {
 	Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField,
 	List, ListItemButton, ListItemText, Typography,
 } from '@mui/material';
-import { maxNoteSearchResults, NoteSearchResult, WebviewApi } from '../utils/types';
+import { maxNoteSearchResults, NoteSearchResult } from '../utils/types';
 
 interface Props {
-	webviewApi: WebviewApi;
-	// Notes that cannot be added, such as the board itself and the notes already on it
+	title: string;
+	placeholder: string;
+	search: (query:string) => Promise<NoteSearchResult[]>;
+	// If false, nothing is listed until the user types something
+	listWithoutQuery: boolean;
+	noResultsMessage: string;
+	// Notes that cannot be selected, such as the board itself
 	excludedNoteIds: string[];
 	onSelect: (noteId:string) => void;
 	onCancel: () => void;
@@ -21,6 +26,7 @@ const NoteSearchDialog: React.FC<Props> = (props:Props) => {
 	const [selectedIndex, setSelectedIndex] = useState(0);
 
 	const hasQuery = !!query.trim();
+	const showResults = hasQuery || props.listWithoutQuery;
 
 	useEffect(() => {
 		let cancelled = false;
@@ -28,14 +34,13 @@ const NoteSearchDialog: React.FC<Props> = (props:Props) => {
 		setResults(null);
 		setSelectedIndex(0);
 
-		// Nothing is listed until the user types something
-		if (!hasQuery) return;
+		if (!showResults) return;
 
 		const timeoutId = setTimeout(async () => {
-			const notes = await props.webviewApi.postMessage<NoteSearchResult[]>({ type: 'searchNotes', value: query });
+			const notes = await props.search(query);
 			if (cancelled) return;
 			setResults(notes.filter(n => !props.excludedNoteIds.includes(n.id)).slice(0, maxNoteSearchResults));
-		}, 200);
+		}, hasQuery ? 200 : 0);
 
 		return () => {
 			cancelled = true;
@@ -57,14 +62,14 @@ const NoteSearchDialog: React.FC<Props> = (props:Props) => {
 	};
 
 	const renderResults = () => {
-		if (!hasQuery) {
+		if (!showResults) {
 			return <Typography sx={{ py: 2 }} color="text.secondary">Type to search for a note</Typography>;
 		}
 
 		if (!results) return null;
 
 		if (!results.length) {
-			return <Typography sx={{ py: 2 }} color="text.secondary">No matching notes</Typography>;
+			return <Typography sx={{ py: 2 }} color="text.secondary">{props.noResultsMessage}</Typography>;
 		}
 
 		return (
@@ -84,13 +89,13 @@ const NoteSearchDialog: React.FC<Props> = (props:Props) => {
 
 	return (
 		<Dialog open={true} onClose={props.onCancel} fullWidth maxWidth="sm">
-			<DialogTitle>Add existing note</DialogTitle>
+			<DialogTitle>{props.title}</DialogTitle>
 			<DialogContent>
 				<TextField
 					autoFocus
 					fullWidth
 					margin="dense"
-					placeholder="Search notes"
+					placeholder={props.placeholder}
 					value={query}
 					onChange={event => setQuery(event.target.value)}
 					onKeyDown={onKeyDown}

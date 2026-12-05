@@ -50,6 +50,7 @@ export interface Props {
 	onOpenAssociatedNote: CardHandler;
 	onEditSettings: CardHandler;
 	onDuplicate: CardHandler;
+	onMoveToBoard: CardHandler;
 	cardDoubleClickAction: CardDoubleClickAction;
 	cardDoubleClickAltAction: CardDoubleClickAction;
 	showCardBody: boolean;
@@ -175,6 +176,8 @@ export default (props:Props) => {
 			props.onDelete({ cardId: card.id });
 		} else if (event.itemId === 'duplicate') {
 			props.onDuplicate({ cardId: card.id });
+		} else if (event.itemId === 'moveToBoard') {
+			props.onMoveToBoard({ cardId: card.id });
 		} else if (event.itemId === 'scrollToCard') {
 			onSaveAndScrollToCard();
 		} else if (event.itemId === 'createNoteFromCard') {
@@ -186,7 +189,7 @@ export default (props:Props) => {
 		} else {
 			throw new Error('Unknown item ID: ' + event.itemId);
 		}
-	}, [onDoubleClick, props.onDelete, card.id, onSaveAndScrollToCard]);
+	}, [onDoubleClick, props.onDelete, props.onMoveToBoard, card.id, onSaveAndScrollToCard]);
 
 	const renderKebabButton = () => {
 		const menuItems:MenuItem[] = [];
@@ -224,6 +227,11 @@ export default (props:Props) => {
 		menuItems.push({
 			id: 'duplicate',
 			label: 'Duplicate',
+		});
+
+		menuItems.push({
+			id: 'moveToBoard',
+			label: 'Move to board...',
 		});
 
 		menuItems.push({

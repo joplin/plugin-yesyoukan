@@ -87,6 +87,19 @@
 		// Simulates the user picking a note in the GotoAnything dialog (desktop only). Tests set
 		// `window.__test.gotoAnythingNoteId` to choose which note is picked.
 		pickNoteWithGotoAnything: () => window.__test.gotoAnythingNoteId,
+		// Includes the current board, which the board UI should not offer as a target
+		getBoards: () => [
+			{ id: note.id, title: 'Current board' },
+			{ id: 'b1000000000000000000000000000000', title: 'Personal board' },
+			{ id: 'b2000000000000000000000000000000', title: 'Work board' },
+		],
+		// Records the moved cards. Tests can set `window.__test.moveCardToBoardError` to simulate a
+		// failure.
+		moveCardToBoard: (value) => {
+			if (window.__test.moveCardToBoardError) throw new Error(window.__test.moveCardToBoardError);
+			window.__test.movedCards.push(value);
+			return null;
+		},
 		renderBodies: (value) => {
 			const cards = JSON.parse(value);
 			const output = {};
@@ -120,6 +133,8 @@
 	window.__test = {
 		savedBodies: [],
 		gotoAnythingNoteId: null,
+		movedCards: [],
+		moveCardToBoardError: null,
 		unhandledMessages: [],
 	};
 

@@ -1,7 +1,8 @@
 import Logger from "@joplin/utils/Logger";
-import { AppSettings, CardToRender, IpcMessage, IpcMessageType, Note, NoteSearchResult, RenderedCard, RenderResult, maxNoteSearchResults, pluginSettingItems } from "./utils/types";
+import { AppSettings, CardInsertLocation, CardToRender, IpcMessage, IpcMessageType, Note, NoteSearchResult, RenderedCard, RenderResult, maxNoteSearchResults, pluginSettingItems } from "./utils/types";
 import joplin from "api";
-import { boardsEqual, parseAsNoteLink, parseNote } from "./utils/noteParser";
+import { boardsEqual, noteIsBoard, parseAsNoteLink, parseNote, serializeBoard } from "./utils/noteParser";
+import { addCardToBoard, MovedCard } from "./utils/moveCard";
 import { msleep } from "./utils/time";
 import processRenderedCards from "./utils/processRenderedCards";
 import { toggleCheckbox } from "./utils/renderMarkupUtils";
@@ -90,6 +91,48 @@ const messageHandlers = (
 		const result = await joplin.commands.execute('gotoAnything', 'controlledApi', { mode: titleOnlyMode });
 		if (!result || result.type !== ModelType.Note) return null;
 		return result.item.id as string;
+	},
+
+	// Returns all the boards, sorted by title
+	'getBoards': async ():Promise<NoteSearchResult[]> => {
+		// The search engine splits "kanban-settings" into two words, so searching for "kanban" finds all
+		// the boards, and possibly a few other notes, which are filtered out below.
+		const maxPages = 10;
+		const boards:NoteSearchResult[] = [];
+
+		for (let page = 1; page <= maxPages; page++) {
+			const result = await joplin.data.get(['search'], {
+				query: 'kanban',
+				fields: ['id', 'title', 'body', 'deleted_time'],
+				limit: maxNoteSearchResults,
+				page,
+			});
+
+			for (const note of result.items as Note[]) {
+				if (note.deleted_time || !noteIsBoard(note.body)) continue;
+				boards.push({ id: note.id, title: note.title });
+			}
+
+			if (!result.has_more) break;
+		}
+
+		return boards.sort((a, b) => a.title.localeCompare(b.title));
+	},
+
+	// Adds a card to another board. Removing it from the current board is done by the board UI.
+	'moveCardToBoard': async (message:IpcMessage) => {
+		const { targetNoteId, card, stackTitle } = message.value as { targetNoteId:string, card:MovedCard, stackTitle:string };
+
+		if (targetNoteId === selectedNoteIdRef.current) throw new Error('Cannot move a card to the same board');
+
+		const note:Note = await joplin.data.get(['notes', targetNoteId], { fields: ['id', 'body', 'deleted_time'] });
+		if (!note || note.deleted_time || !noteIsBoard(note.body)) throw new Error('Note is not a board: ' + targetNoteId);
+
+		const board = await parseNote(note.id, note.body);
+		const location = (board.settings.cardInsertLocation || await joplin.settings.value('cardInsertLocation')) as CardInsertLocation;
+		const newBoard = addCardToBoard(board, card, stackTitle, location);
+
+		await joplin.data.put(['notes', note.id], null, { body: serializeBoard(newBoard) });
 	},
 
 	'shouldUseDarkColors': async () => {

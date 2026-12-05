@@ -108,6 +108,8 @@ export type IpcMessageType =
 	'getTags' |
 	'searchNotes' |
 	'pickNoteWithGotoAnything' |
+	'getBoards' |
+	'moveCardToBoard' |
 	'setNoteCheckbox' |
 	'shouldUseDarkColors';
 

@@ -73,6 +73,10 @@ This will create a new note in the same notebook as the board and it will be lin
 
 When you delete this card, the associated note will also be deleted.
 
+## Moving a card to another board
+
+To move a card to another board, click on the card kebab button **⋮**, select **Move to board...** and pick the board. The card is added to the stack with the same name on the other board, or to its first stack if there is no such stack. If the card is linked to a note, only the card is moved - the note itself is not changed.
+
 ## Tag support
 
 To associate tags with a card, follow these steps:

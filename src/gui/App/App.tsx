@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useCallback, useState, useMemo, useRef, useEffect } from "react";
-import { Board, defaultViewerFontSize, Filters, Note, WebviewApi, emptyBoard, getDefaultFilters } from "../../utils/types";
+import { Board, defaultViewerFontSize, Filters, NoteSearchResult, Note, WebviewApi, emptyBoard, getDefaultFilters } from "../../utils/types";
 import StackViewer, { StackDropEventHandler, StackEvent, StackEventHandler } from "../StackViewer";
 import { DragDropContext, Droppable, OnDragEndResponder } from "@hello-pangea/dnd";
 import { ThemeProvider } from "@mui/material";
@@ -35,6 +35,7 @@ import { produce } from "immer";
 import useContextMenu from "./hooks/useContextMenu";
 import useHandleLastStackDrop from "./hooks/useHandleLastStackDrop";
 import NoteSearchDialog from "../NoteSearchDialog";
+import useOnMoveCardToBoard from "./hooks/useOnMoveCardToBoard";
 import { getAllNoteIds } from "../../utils/board";
 
 declare var webviewApi: WebviewApi;
@@ -234,6 +235,16 @@ export default () => {
 		setNoteSearchStackId(event.stackId);
 	}, [platform]);
 
+	const { moveCardId, onMoveCardToBoard, searchBoards, onMoveCardCancel, onMoveCardSelect } = useOnMoveCardToBoard({
+		board,
+		webviewApi,
+		setBoard,
+	});
+
+	const searchNotes = useCallback((query:string) => {
+		return webviewApi.postMessage<NoteSearchResult[]>({ type: 'searchNotes', value: query });
+	}, []);
+
 	const onNoteSearchCancel = useCallback(() => {
 		setNoteSearchStackId(null);
 	}, []);
@@ -290,6 +301,7 @@ export default () => {
 				onAddCard={onAddCard}
 				onDeleteCard={onDeleteCard}
 				onDuplicateCard={onDuplicateCard}
+				onMoveCardToBoard={onMoveCardToBoard}
 				onEditSettings={onEditStackSettings}
 				onToggleCollapsed={onToggleStackCollapsed}
 				onAddExistingNote={onAddExistingNote}
@@ -358,10 +370,31 @@ export default () => {
 
 		return (
 			<NoteSearchDialog
-				webviewApi={webviewApi}
+				title="Add existing note"
+				placeholder="Search notes"
+				search={searchNotes}
+				listWithoutQuery={false}
+				noResultsMessage="No matching notes"
 				excludedNoteIds={[board.noteId, ...getAllNoteIds(board)]}
 				onSelect={onNoteSearchSelect}
 				onCancel={onNoteSearchCancel}
+			/>
+		);
+	}
+
+	const renderMoveCardDialog = () => {
+		if (!moveCardId) return null;
+
+		return (
+			<NoteSearchDialog
+				title="Move card to board"
+				placeholder="Search boards"
+				search={searchBoards}
+				listWithoutQuery={true}
+				noResultsMessage="No other board found"
+				excludedNoteIds={[board.noteId]}
+				onSelect={onMoveCardSelect}
+				onCancel={onMoveCardCancel}
 			/>
 		);
 	}
@@ -373,6 +406,7 @@ export default () => {
 				{renderSettingsDialog()}
 				{renderFilterDialog()}
 				{renderNoteSearchDialog()}
+				{renderMoveCardDialog()}
 				<Toolbar buttons={toolbarButtons}/>
 				<div className="stacks">
 					<DragDropContext onDragEnd={onDragEnd}>
