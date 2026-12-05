@@ -1,6 +1,6 @@
 import { parseNote } from "./noteParser";
-import processRenderedCards from "./processRenderedCards";
-import { CardToRender } from "./types";
+import processRenderedCards, { needsStandaloneRendering } from "./processRenderedCards";
+import { CardToRender, RenderResult } from "./types";
 
 const docMarkdown = `# Backlog
 
@@ -101,6 +101,43 @@ const bigDocHtml = `<div id="rendered-md"><p>Card 1</p>
 	"><label id="cb-label-md-checkbox-7" for="md-checkbox-7" class="checkbox-label-unchecked">Checkbox 2 2</label></div></li>
 </ul>
 </div>`
+
+// Very rough Markdown renderer that, like the real one, has features that apply to the whole
+// document: `[TOC]` lists all the headings of the document, and footnote definitions are moved to
+// the end of the document. Checkboxes are rendered with their line number in the document.
+const fakeRenderMarkup = async (markup:string, _options:any):Promise<RenderResult> => {
+	const lines = markup.split('\n');
+	const headings = lines.filter(l => l.startsWith('#')).map(l => l.replace(/^#+\s*/, ''));
+	const output:string[] = [];
+	const footnotes:string[] = [];
+
+	for (const [lineIndex, line] of lines.entries()) {
+		if (!line.trim()) continue;
+		if (line.trim().toLowerCase() === '[toc]') {
+			output.push('<ul class="toc">' + headings.map(h => `<li>${h}</li>`).join('') + '</ul>');
+		} else if (line.startsWith('#')) {
+			output.push(`<h1>${line.replace(/^#+\s*/, '')}</h1>`);
+		} else if (line.startsWith('[^')) {
+			footnotes.push(`<li class="footnote">${line}</li>`);
+		} else if (line.startsWith('- [ ] ')) {
+			output.push(`<input onclick="cardPostMessage(&quot;YESYOUCANCARDIDTHATNEEDSTOBECHANGED&quot;)('checkboxclick:unchecked:${lineIndex}')">${line.substring(6)}`);
+		} else {
+			output.push(`<p>${line}</p>`);
+		}
+	}
+
+	if (footnotes.length) output.push('<ol class="footnotes">' + footnotes.join('') + '</ol>');
+
+	return { html: '<div id="rendered-md">' + output.join('\n') + '</div>', cssStrings: [], pluginAssets: [] };
+};
+
+const makeCardsToRender = (cards:{ title:string, body:string }[]) => {
+	const output:Record<string, CardToRender> = {};
+	for (const [index, card] of cards.entries()) {
+		output['card' + index] = { source: 'card', cardTitle: card.title, cardBody: card.body, noteId: '' };
+	}
+	return output;
+};
 
 describe('processRenderedCards', () => {
 
@@ -267,6 +304,93 @@ const x = 1;
 
 		const card = result[cardIds[0]];
 		expect(card.body.html).toContain('const x = 1;');
+	});
+
+	it('should only include the card headings in a card table of contents', async () => {
+		const cardsToRender = makeCardsToRender([
+			{ title: 'Card 1', body: '[TOC]\n\n# Heading 1\n\n## Heading 2' },
+			{ title: 'Card 2', body: '[TOC]\n\n# Footing 1' },
+			{ title: 'Card 3', body: 'No heading here' },
+		]);
+
+		const result = await processRenderedCards(cardsToRender, async () => null, fakeRenderMarkup);
+
+		expect(result.card0.body.html).toContain('<ul class="toc"><li>Heading 1</li><li>Heading 2</li></ul>');
+		expect(result.card1.body.html).toContain('<ul class="toc"><li>Footing 1</li></ul>');
+		expect(result.card2.body.html).toBe('<p>No heading here</p>');
+		expect(result.card0.title.html).toBe('<p>Card 1</p>');
+		expect(result.card1.title.html).toBe('<p>Card 2</p>');
+		expect(result.card2.title.html).toBe('<p>Card 3</p>');
+	});
+
+	it('should keep the footnotes in the card that defines them', async () => {
+		const cardsToRender = makeCardsToRender([
+			{ title: 'Card 1', body: 'Some text[^1]\n\n[^1]: First note' },
+			{ title: 'Card 2', body: 'Plain card' },
+			{ title: 'Card 3', body: 'Other text[^1]\n\n[^1]: Second note' },
+		]);
+
+		const result = await processRenderedCards(cardsToRender, async () => null, fakeRenderMarkup);
+
+		expect(result.card0.body.html).toContain('First note');
+		expect(result.card0.body.html).not.toContain('Second note');
+		expect(result.card1.body.html).toBe('<p>Plain card</p>');
+		expect(result.card2.body.html).toContain('Second note');
+		expect(result.card2.body.html).not.toContain('First note');
+	});
+
+	it('should set the checkbox line numbers relative to the card body', async () => {
+		const cardsToRender = makeCardsToRender([
+			{ title: 'Card 1', body: '- [ ] One\n- [ ] Two' },
+			{ title: 'Card 2', body: '[TOC]\n\n- [ ] Three' },
+			{ title: 'Card 3', body: 'Text\n\n- [ ] Four' },
+		]);
+
+		const result = await processRenderedCards(cardsToRender, async () => null, fakeRenderMarkup);
+
+		expect(result.card0.body.html).toContain('checkboxclick:unchecked:0\')">One');
+		expect(result.card0.body.html).toContain('checkboxclick:unchecked:1\')">Two');
+		expect(result.card1.body.html).toContain('checkboxclick:unchecked:2\')">Three');
+		expect(result.card2.body.html).toContain('checkboxclick:unchecked:2\')">Four');
+		expect(result.card1.body.html).toContain('cardPostMessage(&quot;card1&quot;)');
+		expect(result.card2.body.html).toContain('cardPostMessage(&quot;card2&quot;)');
+	});
+
+	it('should render the cards in a single document when possible', async () => {
+		const cardsToRender = makeCardsToRender([
+			{ title: 'Card 1', body: 'One' },
+			{ title: 'Card 2', body: '[TOC]\n\n# Heading' },
+			{ title: 'Card 3', body: 'Three' },
+			{ title: 'Card 4', body: 'Four' },
+		]);
+
+		const renderedDocs:string[] = [];
+		await processRenderedCards(cardsToRender, async () => null, async (markup, options) => {
+			renderedDocs.push(markup);
+			return fakeRenderMarkup(markup, options);
+		});
+
+		expect(renderedDocs.length).toBe(2);
+	});
+
+	it('should detect the cards that need to be rendered on their own', () => {
+		const testCases:[string, boolean][] = [
+			['[TOC]', true],
+			['Some text\n\n[toc]\n\nMore', true],
+			['[[toc]]', true],
+			['${toc}', true],
+			['Text with footnote[^1]', true],
+			['[link]: https://example.com', true],
+			['*[HTML]: Hyper Text Markup Language', true],
+			['Just [a link](https://example.com)', false],
+			['- [ ] Checkbox\n- [x] Checked', false],
+			['Talking about [TOC] in a sentence', false],
+			['# Heading', false],
+		];
+
+		for (const [markdown, expected] of testCases) {
+			expect([markdown, needsStandaloneRendering(markdown)]).toEqual([markdown, expected]);
+		}
 	});
 
 });
