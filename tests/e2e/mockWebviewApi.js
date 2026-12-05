@@ -226,8 +226,10 @@
 			return output;
 		},
 		getNotes: (noteIds) => otherNotes.filter(n => noteIds.includes(n.id)),
-		// Very rough equivalent of the Joplin search: every word must be a prefix of a word in the title
+		// Very rough equivalent of the Joplin search: every word must be a prefix of a word in the title.
+		// Tests can set `window.__test.searchError` to simulate a failure.
 		searchNotes: (query) => {
+			if (window.__test.searchError) throw new Error(window.__test.searchError);
 			const words = (query || '').toLowerCase().split(/\s+/).filter(w => !!w);
 			return otherNotes
 				.filter(n => {
@@ -284,6 +286,7 @@
 		darkColors: false,
 		movedCards: [],
 		moveCardToBoardError: null,
+		searchError: null,
 		unhandledMessages: [],
 		// Sends a message to the board, as the plugin does with `editors.postMessage`
 		sendMessage: (message) => {

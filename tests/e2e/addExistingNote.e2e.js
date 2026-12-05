@@ -158,3 +158,42 @@ test('desktop: picking nothing in GotoAnything does not change the board', async
 	assert.equal(await page.getByRole('dialog').count(), 0);
 	assert.deepEqual(await getStackCardTitles(1), before);
 });
+
+test('mobile: when the search fails, the dialog says that nothing was found', async () => {
+	await openBoard('mobile');
+	await page.evaluate(() => { window.__test.searchError = 'Invalid query'; });
+
+	await openAddExistingNoteDialog(1);
+	await page.keyboard.type('meeting');
+
+	await page.getByText('No matching notes').waitFor();
+	assert.deepEqual(await getResultTitles(), []);
+});
+
+for (const [description, noteId, expectedMessage] of [
+	['a note already on the board', '33333333333333333333333333333333', 'This note is already on the board.'],
+	['the board itself', '0123456789abcdef0123456789abcdef', 'A board cannot be added to itself.'],
+]) {
+	test(`desktop: picking ${description} in GotoAnything tells the user why it cannot be added`, async () => {
+		await openBoard('desktop');
+
+		// Add "Meeting agenda" a first time
+		await page.evaluate(() => { window.__test.gotoAnythingNoteId = '33333333333333333333333333333333'; });
+		await clickAddExistingNote(1);
+		await page.waitForTimeout(400);
+		const before = await getStackCardTitles(1);
+
+		const messages = [];
+		page.on('dialog', async dialog => {
+			messages.push(dialog.message());
+			await dialog.dismiss();
+		});
+
+		await page.evaluate((noteId) => { window.__test.gotoAnythingNoteId = noteId; }, noteId);
+		await clickAddExistingNote(1);
+		await page.waitForTimeout(400);
+
+		assert.deepEqual(messages, [expectedMessage]);
+		assert.deepEqual(await getStackCardTitles(1), before);
+	});
+}

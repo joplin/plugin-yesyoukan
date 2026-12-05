@@ -75,6 +75,19 @@ describe('moveCard', () => {
 		expect(movedCard.settings).toEqual({ backgroundColor: 'red' });
 	});
 
+	it('should not add a note that is already on the board', async () => {
+		const noteId = '0123456789abcdef0123456789abcdef';
+		const board = await parseNote('target', targetBoardMarkdown.replace('## Existing card', `## [Linked note](:/${noteId})`));
+
+		const linkedCard:MovedCard = { title: `[Linked note](:/${noteId})`, body: '' };
+		expect(() => addCardToBoard(board, linkedCard, 'Backlog', CardInsertLocation.Bottom)).toThrow('already on that board');
+
+		// Another note can still be added
+		const otherCard:MovedCard = { title: '[Other note](:/fedcba9876543210fedcba9876543210)', body: '' };
+		const newBoard = addCardToBoard(board, otherCard, 'Backlog', CardInsertLocation.Bottom);
+		expect(getStackCardTitles(newBoard, 0)).toEqual(['Existing backlog card', otherCard.title]);
+	});
+
 	it('should filter notes by title', () => {
 		const notes = [
 			{ id: '1', title: 'Work board' },

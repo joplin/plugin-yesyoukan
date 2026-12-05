@@ -72,6 +72,22 @@ describe('autoArchiveSettings', () => {
 		expect(result.archive.stacks[0].cards.map(c => c.title)).toEqual(['Moved card']);
 	});
 
+	it('should work before any date has been saved', async () => {
+		// Default value of the setting
+		settings.lastStackAddedDates = 0;
+		const dates = await saveLastStackAddedDates(await parseNote('board', boardMarkdown(['Card'])));
+		expect(Object.keys(dates.board).length).toBe(1);
+	});
+
+	it('should not lose any date when two boards are saved at the same time', async () => {
+		await Promise.all([
+			saveLastStackAddedDates(await parseNote('board1', boardMarkdown(['Card 1']))),
+			saveLastStackAddedDates(await parseNote('board2', boardMarkdown(['Card 2']))),
+		]);
+
+		expect(Object.keys(settings.lastStackAddedDates).sort()).toEqual(['board1', 'board2']);
+	});
+
 	it('should do nothing if auto-archiving is disabled', async () => {
 		settings.autoArchiveDelayDays = 0;
 		expect(await saveLastStackAddedDates(await parseNote('board', boardMarkdown(['Card'])))).toBe(null);

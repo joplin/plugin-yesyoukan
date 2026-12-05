@@ -5,6 +5,9 @@ import {
 	List, ListItemButton, ListItemText, Typography,
 } from '@mui/material';
 import { maxNoteSearchResults, NoteSearchResult } from '../utils/types';
+import Logger from '@joplin/utils/Logger';
+
+const logger = Logger.create('YesYouKan: NoteSearchDialog');
 
 interface Props {
 	title: string;
@@ -37,7 +40,14 @@ const NoteSearchDialog: React.FC<Props> = (props:Props) => {
 		if (!showResults) return;
 
 		const timeoutId = setTimeout(async () => {
-			const notes = await props.search(query);
+			let notes:NoteSearchResult[];
+			try {
+				notes = await props.search(query);
+			} catch (error) {
+				// For example if the search query is invalid. The "no results" message is displayed.
+				logger.warn('Search failed:', query, error);
+				notes = [];
+			}
 			if (cancelled) return;
 			setResults(notes.filter(n => !props.excludedNoteIds.includes(n.id)).slice(0, maxNoteSearchResults));
 		}, hasQuery ? 200 : 0);

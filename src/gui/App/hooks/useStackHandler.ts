@@ -53,7 +53,11 @@ export default (props:Props) => {
 		props.setBoard(newBoard);
 	}, [props.board, props.pushUndo, props.setBoard]);
 
+	// Collapsing is saved in the board, so it is part of the undo history like the other changes.
+	// Otherwise, undoing after collapsing would undo the previous change and also expand the stack.
 	const onToggleStackCollapsed = useCallback<StackEventHandler>((event) => {
+		props.pushUndo(props.board);
+
 		props.setBoard(current => {
 			return produce(current, draft => {
 				const stack = draft.stacks[findStackIndex(draft, event.stackId)];
@@ -67,7 +71,7 @@ export default (props:Props) => {
 				}
 			});
 		});
-	}, [props.setBoard]);
+	}, [props.board, props.pushUndo, props.setBoard]);
 
 	const onAddStack = useCallback(() => {
 		props.pushUndo(props.board);

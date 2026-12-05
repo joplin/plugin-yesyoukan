@@ -5,6 +5,7 @@ import { findCardIndex } from "../../../utils/board";
 import { Board, NoteSearchResult, WebviewApi } from "../../../utils/types";
 import { filterNotesByTitle, MovedCard } from "../../../utils/moveCard";
 import Logger from "@joplin/utils/Logger";
+import { ClearUndo } from "./useHistory";
 
 const logger = Logger.create('YesYouKan: useOnMoveCardToBoard');
 
@@ -12,6 +13,7 @@ interface Props {
 	board: Board;
 	webviewApi: WebviewApi;
 	setBoard: (value: React.SetStateAction<Board>) => void;
+	clearUndo: ClearUndo;
 }
 
 export default (props:Props) => {
@@ -60,11 +62,25 @@ export default (props:Props) => {
 			return;
 		}
 
-		props.setBoard(current => produce(current, draft => {
-			const [stackIndex, cardIndex] = findCardIndex(draft, card.id);
-			draft.stacks[stackIndex].cards.splice(cardIndex, 1);
-		}));
-	}, [props.board, props.webviewApi, props.setBoard, moveCardId]);
+		props.setBoard(current => {
+			// The board may have been updated from the note while the card was being moved
+			let indexes:number[];
+			try {
+				indexes = findCardIndex(current, card.id);
+			} catch (error) {
+				logger.warn('Moved card is no longer on the board:', card.id);
+				return current;
+			}
+
+			return produce(current, draft => {
+				draft.stacks[indexes[0]].cards.splice(indexes[1], 1);
+			});
+		});
+
+		// The move cannot be undone, since the card is now on the other board, and the previous states
+		// of this board still contain it
+		props.clearUndo();
+	}, [props.board, props.webviewApi, props.setBoard, props.clearUndo, moveCardId]);
 
 	return { moveCardId, onMoveCardToBoard, searchBoards, onMoveCardCancel, onMoveCardSelect };
 }

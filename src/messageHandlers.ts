@@ -72,9 +72,10 @@ const messageHandlers = (
 	// Used on mobile, where the GotoAnything dialog is not available
 	'searchNotes': async (message:IpcMessage):Promise<NoteSearchResult[]> => {
 		// Each word is prefix-matched, so that results show up while the user is typing. Characters
-		// that have a special meaning in the Joplin search syntax are removed.
+		// that have a special meaning in the Joplin search syntax are removed, and ":" separates words
+		// so that the text is not taken as a search filter such as "tag:".
 		const words = ((message.value as string) || '')
-			.split(/\s+/)
+			.split(/[\s:]+/)
 			.map(w => w.replace(/["*]/g, '').replace(/^-+/, ''))
 			.filter(w => !!w);
 
@@ -140,6 +141,10 @@ const messageHandlers = (
 		const newBoard = addCardToBoard(board, card, stackTitle, location);
 
 		await joplin.data.put(['notes', note.id], null, { body: serializeBoard(newBoard) });
+
+		// For auto-archiving: the card may have been added to the last stack of the other board, and
+		// the delay starts now, not when the other board is next opened
+		await saveLastStackAddedDates(newBoard);
 	},
 
 	'shouldUseDarkColors': async () => {

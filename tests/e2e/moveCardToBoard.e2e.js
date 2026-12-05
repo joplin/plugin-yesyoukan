@@ -133,3 +133,26 @@ test('the card stays on the board if it could not be moved', async () => {
 	assert.match(alertMessage, /Could not move the card: Note is not a board/);
 	assert.deepEqual(await getStackCardTitles(1), before);
 });
+
+test('a moved card cannot be brought back with undo', async () => {
+	await openBoard('desktop');
+	// The first toolbar button. It cannot be found by name, since it has no label when it is disabled.
+	const undoButton = page.locator('.main-toolbar button').first();
+
+	// Make a change that can be undone, then move a card
+	await page.locator('.stack').nth(1).locator('.card').nth(0).locator('.kebab-button-wrapper button').click();
+	await page.getByRole('menuitem', { name: 'Delete' }).click();
+	await page.waitForTimeout(400);
+	assert.equal(await undoButton.isEnabled(), true);
+
+	await openMoveDialog(1, 0);
+	await getResultTitles();
+	await page.getByRole('button', { name: 'Work board' }).click();
+	await page.getByRole('dialog').waitFor({ state: 'detached' });
+	await page.waitForTimeout(400);
+
+	// Undoing the deletion would also bring back the moved card, which is now on the other board,
+	// so the history is cleared
+	assert.deepEqual(await getStackCardTitles(1), ['Doing 3']);
+	assert.equal(await undoButton.isEnabled(), false);
+});

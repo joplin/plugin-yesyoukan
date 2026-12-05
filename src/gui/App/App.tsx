@@ -231,12 +231,24 @@ export default () => {
 	// latest drop handler (and therefore the latest board) through a ref.
 	const onStackDropRef = useRef(onStackDrop);
 	onStackDropRef.current = onStackDrop;
+	const boardRef = useRef(board);
+	boardRef.current = board;
 
 	const onAddExistingNote = useCallback<StackEventHandler>(async (event) => {
 		if (platform === 'desktop') {
 			try {
 				const noteId = await webviewApi.postMessage<string|null>({ type: 'pickNoteWithGotoAnything' });
-				if (noteId) void onStackDropRef.current({ stackId: event.stackId, noteIds: [noteId] });
+				if (!noteId) return;
+
+				// GotoAnything lists all the notes, so tell the user why these ones cannot be added. The
+				// search dialog used on mobile does not list them.
+				if (noteId === boardRef.current.noteId) {
+					alert('A board cannot be added to itself.');
+				} else if (getAllNoteIds(boardRef.current).includes(noteId)) {
+					alert('This note is already on the board.');
+				} else {
+					void onStackDropRef.current({ stackId: event.stackId, noteIds: [noteId] });
+				}
 				return;
 			} catch (error) {
 				logger.warn('Could not use GotoAnything - falling back to the search dialog:', error);
@@ -250,6 +262,7 @@ export default () => {
 		board,
 		webviewApi,
 		setBoard,
+		clearUndo,
 	});
 
 	const searchNotes = useCallback((query:string) => {
