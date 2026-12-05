@@ -92,6 +92,17 @@ const registerEditorPlugin = async () => {
 
 				logger.warn('Unknown message: ' + JSON.stringify(message));
 			});
+
+			// Text inserted by the app, for example with "Link to note", is inserted in the card being
+			// edited. This API is only available in recent versions of Joplin, and older versions
+			// reject the call, so it is done last to leave the rest of the setup unaffected.
+			try {
+				await editors.onInsertText(view, async (event) => {
+					await editors.postMessage(view, { type: 'insertText', value: event.text });
+				});
+			} catch (error) {
+				logger.info('Inserting text in cards is not supported by this version of Joplin:', error);
+			}
 		},
 		async onActivationCheck(event) {
 			if (!event.noteId) return false;

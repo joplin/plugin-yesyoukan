@@ -77,6 +77,10 @@ When you delete this card, the associated note will also be deleted.
 
 To move a card to another board, click on the card kebab button **⋮**, select **Move to board...** and pick the board. The card is added to the stack with the same name on the other board, or to its first stack if there is no such stack. If the card is linked to a note, only the card is moved - the note itself is not changed.
 
+## Linking to a note from a card
+
+While editing a card, you can insert a link to another note with **Link to note...** (in the **Note** menu, or <kbd>Shift+Alt+L</kbd>). The link is inserted at the cursor position in the card. **Insert time** works the same way. This is only available in the desktop app, and requires a recent version of Joplin - older versions ignore these commands while a board is displayed.
+
 ## Tag support
 
 To associate tags with a card, follow these steps:

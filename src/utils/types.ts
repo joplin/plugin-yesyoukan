@@ -111,7 +111,8 @@ export type IpcMessageType =
 	'getBoards' |
 	'moveCardToBoard' |
 	'setNoteCheckbox' |
-	'shouldUseDarkColors';
+	'shouldUseDarkColors' |
+	'insertText'; // Sent to the webview: inserts text in the card being edited
 
 export interface IpcMessage {
 	type: IpcMessageType;

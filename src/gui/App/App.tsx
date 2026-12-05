@@ -20,6 +20,7 @@ import useThemeChange from "./hooks/useThemeChange";
 import usePlatform from "./hooks/usePlatform";
 import useEffectiveBoardSettings from "./hooks/useEffectiveBoardSettings";
 import useNoteSync from "./hooks/useNoteSync";
+import useInsertText from "./hooks/useInsertText";
 import useOnCreateNoteFromCard from "./hooks/useOnCreateNoteFromCard";
 import useOnScrollToCard from "./hooks/useOnScrollToCard";
 import useOnOpenAssociatedNote from "./hooks/useOnOpenAssociatedNote";
@@ -163,12 +164,15 @@ export default () => {
 		return isDarkMode ? darkBackgroundColors : lightBackgroundColors;
 	}, [isDarkMode]);
 
+	const onInsertText = useInsertText();
+
 	useNoteSync({
 		setBoard,
 		webviewApi,
 		afterSetNoteAction,
 		board,
 		clearUndo,
+		onInsertText,
 	});
 
 	const { onCreateNoteFromCard, onCreateTodoFromCard } = useOnCreateNoteFromCard({

@@ -16,6 +16,7 @@ interface Props {
 	setBoard: (value: React.SetStateAction<Board>) => void;
 	clearUndo: ClearUndo;
 	afterSetNoteAction: React.MutableRefObject<AfterSetNoteAction>;
+	onInsertText: (text:string) => void;
 }
 
 export default (props:Props) => {
@@ -93,11 +94,13 @@ export default (props:Props) => {
 					ignoreNextBoardUpdate.current = true;
 					return newBoard;
 				});
+			} else if (message.type === 'insertText') {
+				props.onInsertText(message.value as string);
 			} else {
 				logger.warn('Unknown message:' + JSON.stringify(message));
 			}
 		});
-	}, [enabled]);
+	}, [enabled, props.onInsertText]);
 
 	useEffect(() => {
 		logger.info('useEffect: ignoreNextBoardUpdate.current', ignoreNextBoardUpdate.current);

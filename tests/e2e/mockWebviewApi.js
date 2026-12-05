@@ -181,6 +181,12 @@
 		movedCards: [],
 		moveCardToBoardError: null,
 		unhandledMessages: [],
+		// Sends a message to the board, as the plugin does with `editors.postMessage`
+		sendMessage: (message) => {
+			if (!window.__test.onMessageHandler) throw new Error('The board has not registered a message handler');
+			return window.__test.onMessageHandler({ message });
+		},
+		onMessageHandler: null,
 	};
 
 	window.webviewApi = {
@@ -192,7 +198,10 @@
 			}
 			return handler(message.value);
 		},
-		onMessage: () => {},
+		// Like Joplin, only the last registered handler receives the messages
+		onMessage: (handler) => {
+			window.__test.onMessageHandler = handler;
+		},
 		menuPopupFromTemplate: () => {},
 	};
 })();

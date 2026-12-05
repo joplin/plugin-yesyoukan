@@ -51,6 +51,8 @@ const messageHandlers = (
 	'cardMessage': null,
 
 	'updateBoardFromNote': null,
+
+	'insertText': null,
 	
 	'getNote': async (_message:IpcMessage) => {
 		const response = await getSelectedNote();

@@ -1,6 +1,6 @@
 import Plugin, { MessageListenerCallback } from '../Plugin';
 import { PluginStore } from '../ViewController';
-import { ActivationCheckCallback, ViewHandle, UpdateCallback, EditorPluginCallbacks } from './types';
+import { ActivationCheckCallback, ViewHandle, UpdateCallback, EditorPluginCallbacks, InsertTextCallback } from './types';
 interface SaveNoteOptions {
     /**
      * The ID of the note to save. This should match either:
@@ -100,6 +100,17 @@ export default class JoplinViewsEditors {
      * selected note changes, or when the user makes the editor visible.
      */
     onUpdate(handle: ViewHandle, callback: UpdateCallback): Promise<void>;
+    /**
+     * Emitted when the application inserts text in the editor while your editor is visible, for
+     * example when the user picks a note with "Link to note", or when a plugin executes the
+     * `insertText` command. The text should be inserted at the cursor position, or replace the
+     * selected text, as the built-in editors do.
+     *
+     * If your editor does not register this callback, the text is not inserted anywhere.
+     *
+     * <span class="platform-desktop">desktop</span>
+     */
+    onInsertText(handle: ViewHandle, callback: InsertTextCallback): Promise<void>;
     /**
      * See [[JoplinViewPanels]]
      */
