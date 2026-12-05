@@ -2,7 +2,12 @@
 
 <img style="float:left; margin-right: 15px; margin-bottom:15px;" src="doc/images/icon48.png"/>
 
-YesYouKan is a Kanban plugin for Joplin. To begin, install the plugin, then go to the menu and select **Tools** => **Create Kanban Board**.
+YesYouKan is a Kanban plugin for Joplin. To begin, install the plugin, then create a board:
+
+- **Desktop:** go to the menu and select **Tools** => **Create Kanban board** (or press <kbd>Ctrl+Alt+Shift+K</kbd>, <kbd>Cmd+Alt+Shift+K</kbd> on macOS).
+- **Mobile:** open any note, tap the **⋮** menu at the top right and select **Create Kanban board**. The board is created as a new note in the current notebook. If the note is displayed as Markdown rather than as a board, tap the eye icon (**Toggle plugin editor**) at the top of the note.
+
+You can also turn any note into a board by adding a `kanban-settings` block to it, as explained below. On mobile, use the eye icon to switch between the board and the Markdown note.
 
 YesYouKan converts a note into a Kanban board format. An H1 heading represents a stack (or column), while an H2 heading serves as a card within that stack. Any text below the H2 heading acts as the card's description.
 

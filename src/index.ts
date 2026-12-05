@@ -2,7 +2,7 @@ import joplin from 'api';
 import { Board, LastStackAddedDates, IpcMessage, Note, pluginSettingItems, settingSectionName } from './utils/types';
 import { noteIsBoard, parseNote, serializeBoard } from './utils/noteParser';
 import Logger, { TargetType } from '@joplin/utils/Logger';
-import { MenuItemLocation } from 'api/types';
+import { MenuItemLocation, ToolbarButtonLocation } from 'api/types';
 import messageHandlers from './messageHandlers';
 import { processAutoArchiving, recordLastStackAddedDates } from './utils/autoArchive';
 import noteFields from './utils/noteFields';
@@ -222,11 +222,14 @@ joplin.plugins.register({
 		});
 		await joplin.settings.registerSettings(pluginSettingItems);
 
+		const versionInfo = await joplin.versionInfo();
+
 		await registerEditorPlugin();
 
 		await joplin.commands.register({
 			name: 'createKanbanBoard',
 			label: 'Create Kanban board',
+			iconName: 'fas fa-th-list',
 			execute: async () => {
 				logger.info('Creating new Kanban note...');
 				await joplin.commands.execute('newNote', newNoteBody);
@@ -239,6 +242,12 @@ joplin.plugins.register({
 			},
 		});
 
-		await joplin.views.menuItems.create('createKanbanBoardMenuItem', 'createKanbanBoard', MenuItemLocation.Tools, { accelerator: 'CmdOrCtrl+Alt+Shift+K' });
+		if (versionInfo.platform === 'mobile') {
+			// There is no Tools menu on mobile - plugin commands are only accessible from toolbar
+			// buttons. Note toolbar buttons are displayed in the note "⋮" menu.
+			await joplin.views.toolbarButtons.create('createKanbanBoardToolbarButton', 'createKanbanBoard', ToolbarButtonLocation.NoteToolbar);
+		} else {
+			await joplin.views.menuItems.create('createKanbanBoardMenuItem', 'createKanbanBoard', MenuItemLocation.Tools, { accelerator: 'CmdOrCtrl+Alt+Shift+K' });
+		}
 	},
 });
