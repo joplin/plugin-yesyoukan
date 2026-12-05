@@ -53,6 +53,22 @@ export default (props:Props) => {
 		props.setBoard(newBoard);
 	}, [props.board, props.pushUndo, props.setBoard]);
 
+	const onToggleStackCollapsed = useCallback<StackEventHandler>((event) => {
+		props.setBoard(current => {
+			return produce(current, draft => {
+				const stack = draft.stacks[findStackIndex(draft, event.stackId)];
+
+				if (stack.settings?.collapsed) {
+					delete stack.settings.collapsed;
+					// Remove the empty object so that no empty `stack-settings` block is left behind
+					if (!Object.keys(stack.settings).length) delete stack.settings;
+				} else {
+					stack.settings = { ...stack.settings, collapsed: true };
+				}
+			});
+		});
+	}, [props.setBoard]);
+
 	const onAddStack = useCallback(() => {
 		props.pushUndo(props.board);
 
@@ -72,6 +88,7 @@ export default (props:Props) => {
 		onEditStackSettings,
 		onStackTitleChange, 
 		onStackDelete,
+		onToggleStackCollapsed,
 		onAddStack,
 	}
 }

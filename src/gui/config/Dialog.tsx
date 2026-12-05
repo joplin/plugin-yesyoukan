@@ -134,7 +134,7 @@ const SettingsDialog: React.FC<Props> = (props:Props) => {
 		<Dialog open={true} onClose={props.onClose} fullWidth maxWidth="sm">
 			<DialogTitle>{props.title}</DialogTitle>
 			<DialogContent>
-				{Object.keys(props.settingItems).map((key) => (
+				{Object.keys(props.settingItems).filter(key => props.settingItems[key].public !== false).map((key) => (
 					<div key={key} style={{ marginBottom: '16px' }}>
 						{renderControl(key as keyof PluginSettings)}
 					</div>

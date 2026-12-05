@@ -56,6 +56,7 @@ interface Props {
 	onDuplicateCard: CardHandler;
 	onDelete: StackEventHandler;
 	onEditSettings: StackEventHandler;
+	onToggleCollapsed: StackEventHandler;
 	onAddCard: AddCardEventHandler;
 	onDeleteCard: CardDeleteEventHandler;
 	onDrop: StackDropEventHandler;
@@ -70,15 +71,25 @@ export default (props:Props) => {
 	const editorRef = useRef<HTMLInputElement>(null);
 
 	const stack = props.value;
+	const isCollapsed = !!stack.settings?.collapsed;
 
 	const onStartEditing = useCallback(() => {
 		setIsEditing(true);
 		requestAnimationFrame(() => editorRef.current.focus());
 	}, []);
 
+	const onToggleCollapsed = useCallback(() => {
+		setIsEditing(false);
+		props.onToggleCollapsed({ stackId: props.value.id });
+	}, [props.onToggleCollapsed, props.value.id]);
+
 	const onTitleDoubleClick = useCallback(() => {
-		onStartEditing();
-	}, [onStartEditing]);
+		if (isCollapsed) {
+			onToggleCollapsed();
+		} else {
+			onStartEditing();
+		}
+	}, [isCollapsed, onToggleCollapsed, onStartEditing]);
 
 	const onEditorSubmit = useCallback(() => {
 		props.onTitleChange({
@@ -164,6 +175,7 @@ export default (props:Props) => {
 	const renderHeadingButtons = () => {
 		return (
 			<div className="buttons">
+				<Button title="Collapse stack" icon="angles-left" onClick={onToggleCollapsed} />
 				<Button title="Add card" icon="plus" onClick={onAddCard} />
 				<KebabButton
 					menuItems={[
@@ -235,8 +247,35 @@ export default (props:Props) => {
 			classes.push('-last');
 		}
 
+		if (isCollapsed) {
+			classes.push('-collapsed');
+		}
+
 		return classes;
-	}, [stack.settings?.backgroundColor, props.dynamicWidth, props.isLast],);
+	}, [stack.settings?.backgroundColor, props.dynamicWidth, props.isLast, isCollapsed]);
+
+	const renderHeader = (dragHandleProps:DraggableProvided['dragHandleProps']) => {
+		if (isCollapsed) {
+			return (
+				<div onDoubleClick={onTitleDoubleClick} className="stack-header" title={props.value.title} {...dragHandleProps}>
+					<div className="buttons">
+						<Button title="Expand stack" icon="angles-right" onClick={onToggleCollapsed} />
+					</div>
+					<div className="collapsed-title-wrapper">
+						{renderTitleCounter()}
+						<h2 className="title">{props.value.title}</h2>
+					</div>
+				</div>
+			);
+		}
+
+		return (
+			<div onDoubleClick={onTitleDoubleClick} className="stack-header" {...dragHandleProps}>
+				{renderTitle()}
+				{renderHeadingButtons()}
+			</div>
+		);
+	}
 
 	return (
 		<Draggable draggableId={props.value.id} index={props.index}>
@@ -245,10 +284,7 @@ export default (props:Props) => {
 				if (snapshot.isDragging) classes.slice().push('-dragging');
 				return (
 					<div className={classes.join(' ')} {...provided.draggableProps} ref={provided.innerRef} onDrop={onDrop} onDragOver={onDragOver}>
-						<div onDoubleClick={onTitleDoubleClick} className="stack-header" {...provided.dragHandleProps}>
-							{renderTitle()}
-							{renderHeadingButtons()}
-						</div>
+						{renderHeader(provided.dragHandleProps)}
 						<div className="droppablewrapper">
 							<Droppable droppableId={props.value.id} type="card">
 								{(provided, snapshot) => {
@@ -256,7 +292,8 @@ export default (props:Props) => {
 									if (snapshot.isDraggingOver) classes.push('-dragging-over');
 									return (
 										<div className={classes.join(' ')} {...provided.droppableProps} ref={provided.innerRef}>
-											{renderCards()}
+											{/* A collapsed stack keeps an empty droppable area so that cards can still be dropped onto it */}
+											{!isCollapsed && renderCards()}
 											{provided.placeholder}
 										</div>
 									);

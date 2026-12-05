@@ -133,6 +133,7 @@ export default () => {
 		onEditStackSettings,
 		onStackTitleChange, 
 		onStackDelete,
+		onToggleStackCollapsed,
 		onAddStack,
 	} = useStackHandler({
 		board,
@@ -233,7 +234,9 @@ export default () => {
 	const appSettings = useAppSettings({ webviewApi });
 
 	const renderStacks = () => {
-		const dynamicWidth = effectiveBoardSettings.stackDynamicWidth ? board.stacks.length : 0;
+		// Collapsed stacks have a fixed width so they don't take part in the dynamic width calculation
+		const expandedStackCount = board.stacks.filter(s => !s.settings?.collapsed).length;
+		const dynamicWidth = effectiveBoardSettings.stackDynamicWidth ? expandedStackCount : 0;
 
 		const output:React.JSX.Element[] = [];
 		for (let [index, stack] of filteredBoard.stacks.entries()) {
@@ -252,6 +255,7 @@ export default () => {
 				onDeleteCard={onDeleteCard}
 				onDuplicateCard={onDuplicateCard}
 				onEditSettings={onEditStackSettings}
+				onToggleCollapsed={onToggleStackCollapsed}
 				showCardBody={effectiveBoardSettings.showCardBody}
 				onDrop={onStackDrop}
 				isLast={index === board.stacks.length - 1}

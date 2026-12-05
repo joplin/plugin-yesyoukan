@@ -25,6 +25,7 @@ backgroundColor: #ff0000
 
 \`\`\`stack-settings
 backgroundColor: #00ff00
+collapsed: true
 \`\`\`
 
 ## Post 4
@@ -102,6 +103,7 @@ describe('noteParser', () => {
 						title: 'To publish',
 						settings: {
 							backgroundColor: '#00ff00',
+							collapsed: true,
 						},
 						cards: [
 							{

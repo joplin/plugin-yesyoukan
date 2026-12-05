@@ -159,6 +159,7 @@ export interface CardSettings {
 
 export interface StackSettings {
 	backgroundColor?: string;
+	collapsed?: boolean;
 }
 
 export interface BoardSettings extends PluginSettings {
@@ -336,6 +337,15 @@ export const stackSettingItems:StackSettingItems = {
 		type: SettingItemType.String,
 		public: true,
 		value: '',
+		section: settingSectionName,
+	},
+
+	// Toggled from the stack header rather than from the properties dialog
+	'collapsed': {
+		label: 'Collapsed',
+		type: SettingItemType.Bool,
+		public: false,
+		value: false,
 		section: settingSectionName,
 	},
 }
