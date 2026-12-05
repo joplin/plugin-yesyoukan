@@ -2,8 +2,9 @@
 // a fixed board and records the note bodies that the board saves, so that tests can inspect them.
 
 (function() {
-	const makeStack = (title, cardCount) => {
+	const makeStack = (title, cardCount, settingsLines = []) => {
 		const lines = ['# ' + title, ''];
+		if (settingsLines.length) lines.push('```stack-settings', ...settingsLines, '```', '');
 		for (let i = 1; i <= cardCount; i++) {
 			lines.push('## ' + title + ' ' + i);
 			lines.push('');
@@ -15,10 +16,12 @@
 	};
 
 	const scenario = new URLSearchParams(location.search).get('scenario');
+	// With `?stackColor=7`, the "Doing" stack has this background colour
+	const stackColor = new URLSearchParams(location.search).get('stackColor');
 
 	const defaultNoteBody = [
 		makeStack('Backlog', 25),
-		makeStack('Doing', 3),
+		makeStack('Doing', 3, stackColor ? ['backgroundColor: ' + stackColor] : []),
 		makeStack('Review', 2),
 		makeStack('Done', 1),
 		'```kanban-settings',
@@ -106,7 +109,8 @@
 			timeFormat: 'HH:mm',
 			viewerFontSize: Number(new URLSearchParams(location.search).get('viewerFontSize')) || null,
 		}),
-		shouldUseDarkColors: () => false,
+		// Tests set `window.__test.darkColors` when they switch to a dark theme
+		shouldUseDarkColors: () => !!window.__test.darkColors,
 		getPluginAssetDir: () => '',
 		getTags: (noteIds) => {
 			const output = {};
@@ -173,6 +177,7 @@
 	window.__test = {
 		savedBodies: [],
 		gotoAnythingNoteId: null,
+		darkColors: false,
 		movedCards: [],
 		moveCardToBoardError: null,
 		unhandledMessages: [],

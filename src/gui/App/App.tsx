@@ -16,6 +16,7 @@ import useCardHandler from "./hooks/useCardHandler";
 import useStackHandler from "./hooks/useStackHandler";
 import useRendererEvents from "./hooks/useRendererEvents";
 import useDarkMode from "./hooks/useDarkMode";
+import useThemeChange from "./hooks/useThemeChange";
 import usePlatform from "./hooks/usePlatform";
 import useEffectiveBoardSettings from "./hooks/useEffectiveBoardSettings";
 import useNoteSync from "./hooks/useNoteSync";
@@ -44,7 +45,6 @@ const logger = Logger.create('YesYouKan: App');
 
 setupFontAwesome();
 
-const theme = getTheme();
 
 export default () => {
 	const [board, setBoard] = useState<Board>(emptyBoard());
@@ -155,7 +155,9 @@ export default () => {
 
 	const platform = usePlatform();
 
-	const isDarkMode = useDarkMode({ webviewApi });
+	const themeKey = useThemeChange();
+	const theme = useMemo(() => getTheme(), [themeKey]);
+	const isDarkMode = useDarkMode({ webviewApi, themeKey });
 
 	const backgroundColors = useMemo(() => {
 		return isDarkMode ? darkBackgroundColors : lightBackgroundColors;
