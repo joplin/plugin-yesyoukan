@@ -174,6 +174,20 @@ function onBuildCompleted() {
 
 const isDev = process.env.NODE_ENV !== 'production';
 
+// Dependencies patched with patch-package (see patches/) keep their version number, and webpack
+// assumes that a package in node_modules doesn't change unless its version does. So the cache is
+// versioned on the patch contents, otherwise unpatched modules could be used from the cache.
+const patchesHash = () => {
+	const patchesDir = path.resolve(__dirname, 'patches');
+	if (!fs.pathExistsSync(patchesDir)) return '';
+	const hash = crypto.createHash('md5');
+	for (const filename of fs.readdirSync(patchesDir).sort()) {
+		hash.update(filename);
+		hash.update(fs.readFileSync(path.join(patchesDir, filename)));
+	}
+	return hash.digest('hex');
+};
+
 const baseConfig = {
 	mode: isDev ? 'development' : 'production',
 	target: 'node',
@@ -192,6 +206,7 @@ const baseConfig = {
 			type: 'filesystem',
 			allowCollectingMemory: true,
 			buildDependencies: { config: [__filename] },
+			version: patchesHash(),
 			cacheDirectory: path.resolve(__dirname, 'cache', 'webpack'),
 		},
 	} : {}),
