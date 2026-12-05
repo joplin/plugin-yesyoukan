@@ -156,6 +156,10 @@ export enum CardInsertLocation {
 // boardId: cardId: Date in ms
 export type LastStackAddedDates = Record<string, Record<string, number>>;
 
+// The card maximum height is relative to this font size, which is the default font size on desktop
+export const cardMaxHeightBaseFontSize = 12;
+export const defaultCardMaxHeight = 240;
+
 export interface PluginSettings {
 	stackWidth?: number;
 	confirmKey?: ConfirmKey;
@@ -171,6 +175,7 @@ export interface PluginSettings {
 	showCardBody?: boolean;
 	cardInsertLocation?: CardInsertLocation;
 	showCardCounter?: boolean;
+	cardMaxHeight?: number;
 }
 
 export interface CardSettings {
@@ -337,6 +342,16 @@ export const pluginSettingItems:PluginSettingItems = {
 		type: SettingItemType.Bool,
 		public: true,
 		value: true,
+		section: settingSectionName,
+	},
+
+	cardMaxHeight: {
+		label: 'Card maximum height',
+		description: 'In pixels, at the default font size - the height changes along with the font size. The content of taller cards can be scrolled. Set to 0 for no limit.',
+		type: SettingItemType.Int,
+		public: true,
+		value: defaultCardMaxHeight,
+		minimum: 0,
 		section: settingSectionName,
 	},
 };

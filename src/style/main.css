@@ -254,6 +254,8 @@ ul, ol {
 	border: 1px solid var(--joplin-divider-color);
 	border-radius: 8px;
 	box-shadow: rgba(0, 0, 0, 0.1) 0px 1px 2px;
+	/* Overridden by the "Card maximum height" setting once the settings are loaded. Its default value,
+	240px at the 12px default font size, is the same as this. */
 	max-height: 20em;
 	overflow: hidden;
 

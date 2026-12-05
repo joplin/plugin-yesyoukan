@@ -219,6 +219,7 @@ export default () => {
 		cssStrings,
 		stackDynamicWidth: effectiveBoardSettings.stackDynamicWidth,
 		stackWidth: effectiveBoardSettings.stackWidth,
+		cardMaxHeight: effectiveBoardSettings.cardMaxHeight,
 		// On mobile, follow the app "Viewer font size" setting
 		fontScale: appSettings.viewerFontSize ? appSettings.viewerFontSize / defaultViewerFontSize : 1,
 	});

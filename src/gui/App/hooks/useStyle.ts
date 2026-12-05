@@ -1,9 +1,11 @@
 import { useMemo } from "react";
 import { Colors, colorsToCss } from "../../../utils/colors";
+import { cardMaxHeightBaseFontSize } from "../../../utils/types";
 
 interface Props {
 	stackDynamicWidth: boolean;
 	stackWidth: number;
+	cardMaxHeight: number;
 	backgroundColors: Colors;
 	cssStrings: string[];
 	fontScale: number;
@@ -39,6 +41,19 @@ export default (props:Props) => {
 			`);
 		}
 
+		// The height is scaled with the font size, so that the same amount of text fits whatever the
+		// font size. Until the settings are loaded, the default height in main.css is used.
+		if (typeof props.cardMaxHeight === 'number') {
+			const maxHeight = props.cardMaxHeight > 0 ?
+				`calc(var(--board-font-size) * ${props.cardMaxHeight / cardMaxHeightBaseFontSize})` :
+				'none';
+			styles.push(`
+				.card {
+					max-height: ${maxHeight};
+				}
+			`);
+		}
+
 		if (props.fontScale !== 1) {
 			styles.push(`
 				.app {
@@ -52,7 +67,7 @@ export default (props:Props) => {
 		styles.push(props.cssStrings.join('\n'));
 
 		return styles.join('\n\n');
-	}, [props.stackDynamicWidth, props.stackWidth, props.backgroundColors, props.cssStrings, props.fontScale]);
+	}, [props.stackDynamicWidth, props.stackWidth, props.cardMaxHeight, props.backgroundColors, props.cssStrings, props.fontScale]);
 
 	return appStyle;
 }

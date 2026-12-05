@@ -83,7 +83,22 @@
 		'',
 	].join('\n');
 
-	const noteBodies = { filtered: filteredNoteBody, longCode: longCodeNoteBody };
+	// With `?scenario=tallCard`: a card with a long body, which is taller than the card maximum height
+	const tallCardNoteBody = [
+		'# Backlog',
+		'',
+		'## Tall card',
+		'',
+		...Array.from({ length: 60 }, (_, i) => 'Line ' + (i + 1) + '\n'),
+		'## Short card',
+		'',
+		'```kanban-settings',
+		'# Do not remove this block',
+		'```',
+		'',
+	].join('\n');
+
+	const noteBodies = { filtered: filteredNoteBody, longCode: longCodeNoteBody, tallCard: tallCardNoteBody };
 	const noteBody = noteBodies[scenario] || defaultNoteBody;
 
 	const note = { id: '0123456789abcdef0123456789abcdef', body: noteBody };
@@ -150,6 +165,8 @@
 		showCardBody: true,
 		cardInsertLocation: 'bottom',
 		showCardCounter: true,
+		// Can be changed with `?cardMaxHeight=480`
+		cardMaxHeight: Number(new URLSearchParams(location.search).get('cardMaxHeight') ?? 240),
 	};
 
 	const handlers = {
