@@ -104,23 +104,10 @@ export default (props:Props) => {
 		startCardEditing(newCardId);
 	}, [props.board, props.setBoard, props.pushUndo]);
 
+	// If the card is linked to a note, only the card is deleted, since the user may want to keep the
+	// note (see issue #96). So the deletion can always be undone.
 	const onDeleteCard = useCallback<CardDeleteEventHandler>(async (event) => {
-		const card = findCard(props.board, event.cardId);
-		const parsedTitle = parseAsNoteLink(card.title);
-
-		if (parsedTitle) {
-			// Probably better not to delete the associated note? Let's see depending on feedback
-
-			// const answer = confirm('This will also delete the associated note. Continue?');
-			// if (!answer) return;
-
-			// await props.webviewApi.postMessage({
-			// 	type: 'deleteNote',
-			// 	value: parsedTitle.id
-			// });
-		} else {
-			props.pushUndo(props.board);
-		}
+		props.pushUndo(props.board);
 
 		const newBoard = produce(props.board, draft => {
 			const [stackIndex, cardIndex] = findCardIndex(draft, event.cardId);
@@ -128,7 +115,7 @@ export default (props:Props) => {
 		});
 
 		props.setBoard(newBoard);
-	}, [props.board, props.pushUndo, props.setBoard, props.webviewApi]);
+	}, [props.board, props.pushUndo, props.setBoard]);
 
 	const onDuplicateCard = useCallback<CardDeleteEventHandler>(async (event) => {
 		const [stackIndex, cardIndex] = findCardIndex(props.board, event.cardId);

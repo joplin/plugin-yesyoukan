@@ -71,7 +71,7 @@ By default the entire board is contained within the same note. That can be conve
 
 This will create a new note in the same notebook as the board and it will be linked to from the Kanban board. Now when you double-click on that card, it will open the note automatically.
 
-When you delete this card, the associated note will also be deleted.
+Deleting the card only removes it from the board - the note itself is kept. If you no longer need it, delete it from the note list like any other note.
 
 ## Moving a card to another board
 
