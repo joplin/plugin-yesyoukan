@@ -1,3 +1,30 @@
+# v1.1.4
+
+- Resolves #40: Allow collapsing stacks
+- Resolves #54: Add setting to choose whether new cards are added at the top or bottom of the stack
+- Resolves #59: Allow adding an existing note to a stack
+- Resolves #70: Allow moving a card to another board
+- Resolves #93: Allow inserting a link to a note in a card with "Link to note" (desktop only, requires a recent version of Joplin)
+- Resolves #97: Add option to create a to-do from a card
+- Resolves #100: Add a "Card maximum height" setting
+- Resolves #107: Cards use the font of the "Viewer and Rich Text Editor font family" setting (desktop only)
+- Fixes #58: Board is hard to scroll on touch devices
+- Fixes #66: Allow creating a Kanban board on mobile
+- Fixes #67: Card body shows wrong table of contents
+- Fixes #69: Board font size follows the viewer font size on mobile
+- Fixes #72: Tags not displayed on mobile
+- Fixes #73: Inline-Math is shown duplicated
+- Fixes #74: Cards are archived later than the configured delay
+- Fixes #78: Dragged card jumps back when the board is filtered by tag
+- Fixes #83: Board colours not updated when the app theme changes
+- Fixes #87: Use both Ctrl+Enter and Enter to validate stack title field
+- Fixes #91: Blank board when a card contains an invalid triple backtick block
+- Fixes #96: Deleting a card linked to a note could not be undone
+- Fixes #99: Stacks too wide with dynamic width when a card contains a long line of code
+- Larger Save and Cancel buttons when editing a card on mobile
+- Wrap long words in cards instead of cutting them off
+- Fix infinite render loop when a card is added to the board
+
 # v1.1.3
 
 - Added option to display a card counter on each stack (enabled by default)
