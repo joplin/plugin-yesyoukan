@@ -48,6 +48,9 @@ export default (props:Props) => {
 			}
 		});
 
-		props.setBoard(newBoard);
+		// Only update the board if something actually changed. `props.board` can be one render behind
+		// the current state, so setting it unconditionally could revert another pending update (such
+		// as the rendered card content), which made the two updates trigger each other forever.
+		if (newBoard !== props.board) props.setBoard(newBoard);
 	}, [props.board, props.setBoard, previousBoard, props.markAsCompletedLastStackCards]);
 }
