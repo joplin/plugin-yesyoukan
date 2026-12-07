@@ -21,8 +21,10 @@ interface Props {
 
 export default (props:Props) => {
 	const [isReadySent, setIsReadySent] = useState<boolean>(false);
-	const [enabled, setEnabled] = useState<boolean>(false);
+	const enabled = useRef<boolean>(false);
 	const ignoreNextBoardUpdate = useRef<boolean>(false);
+	const latestNoteVersion = useRef<number>(0);
+	const selectedNoteId = useRef<string>('');
 
 	useEffect(() => {
 		const fn = async() => {
@@ -36,71 +38,58 @@ export default (props:Props) => {
 	}, [isReadySent]);
 	
 	useEffect(() => {
-		const fn = async() => {
-			const note = await props.webviewApi.postMessage<Note>({ type: 'getNote' });
-			if (!noteIsBoard(note.body)) {
-				setEnabled(false);
-				return;
-			}
-			const newBoard = await parseNote(note.id, note.body);
-			setEnabled(true);
-			props.setBoard(newBoard);
-		}
-
-		void fn();
-	}, []);
-
-	useEffect(() => {
 		props.webviewApi.onMessage(async (event) => {
 			const message = event.message;
 
-			if (!enabled) return;
-
 			if (message.type === 'updateBoardFromNote') {
 				const note = message.value as Note;
+				if (note?.id) selectedNoteId.current = note.id;
+				// An empty update records the selected note, but a valid first read of
+				// that same note can still arrive while its body is being loaded.
+				if (!note || !noteIsBoard(note.body)) return;
+				const version = ++latestNoteVersion.current;
 				const newBoard = await parseNote(note.id, note.body);
+				if (version !== latestNoteVersion.current || note.id !== selectedNoteId.current) return;
+				enabled.current = true;
 				props.setBoard(current => {
 					if (boardsEqual(current, newBoard)) {
 						logger.info('Board has not changed - skipping update');
 						return current;
 					}
 					logger.info('Board has changed - updating');
-
-					// const mergeBoards = (parsedBoard:Board, currentBoard:Board) => {
-					// 	return produce(parsedBoard, draft => {
-					// 		for (const stack of draft.stacks) {
-					// 			for (const [index, card] of stack.cards.entries()) {
-					// 				const linkedNote = parseAsNoteLink(card.title);
-					// 				if (!linkedNote) continue;
-					
-					// 				try {
-					// 					const existingCard = findCard(currentBoard, card.id);
-						
-					// 					stack.cards[index] = {
-					// 						...existingCard,
-					// 						...card,
-					// 					}
-					// 				} catch (error) {
-					// 					// nothing
-					// 				}
-					// 			}
-					// 		}
-					// 	});
-					// }
-
-					// const mergedBoard = mergeBoards(newBoard, current);
-					
 					props.clearUndo();
 					ignoreNextBoardUpdate.current = true;
 					return newBoard;
 				});
 			} else if (message.type === 'insertText') {
-				props.onInsertText(message.value as string);
+				if (enabled.current) props.onInsertText(message.value as string);
 			} else {
 				logger.warn('Unknown message:' + JSON.stringify(message));
 			}
 		});
-	}, [enabled, props.onInsertText]);
+
+		// The first read can still return the previously selected note while a new board
+		// is opening. Register the update listener first, and ignore this read if a newer
+		// board update arrives while it is pending.
+		const initialVersion = latestNoteVersion.current;
+		void (async () => {
+			try {
+				const note = await props.webviewApi.postMessage<Note>({ type: 'getNote' });
+				if (!note || !noteIsBoard(note.body)) return;
+				const newBoard = await parseNote(note.id, note.body);
+				if (selectedNoteId.current && note.id !== selectedNoteId.current) return;
+				if (initialVersion !== latestNoteVersion.current) return;
+				enabled.current = true;
+				props.setBoard(current => {
+					if (boardsEqual(current, newBoard)) return current;
+					ignoreNextBoardUpdate.current = true;
+					return newBoard;
+				});
+			} catch (error) {
+				logger.warn('Could not read the initial note:', error);
+			}
+		})();
+	}, [props.onInsertText]);
 
 	useEffect(() => {
 		logger.info('useEffect: ignoreNextBoardUpdate.current', ignoreNextBoardUpdate.current);
