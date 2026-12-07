@@ -16,6 +16,7 @@
 	};
 
 	const scenario = new URLSearchParams(location.search).get('scenario');
+	const startup = new URLSearchParams(location.search).get('startup');
 	// With `?stackColor=7`, the "Doing" stack has this background colour
 	const stackColor = new URLSearchParams(location.search).get('stackColor');
 
@@ -206,7 +207,18 @@
 
 	const handlers = {
 		isReady: () => null,
-		getNote: () => note,
+		getNote: () => {
+			if (startup === 'emptyRead') return { ...note, body: '' };
+			if (startup === 'staleRead' || startup === 'delayedValidRead') {
+				return new Promise(resolve => {
+					window.__test.resolveGetNote = () => resolve({
+						...note,
+						body: startup === 'staleRead' ? '# Previous board\n\n```kanban-settings\n```' : note.body,
+					});
+				});
+			}
+			return note;
+		},
 		getSettings: () => settings,
 		// The app "Viewer font size" setting (mobile only) can be set with `?viewerFontSize=12`
 		getAppSettings: () => ({
@@ -281,6 +293,7 @@
 	window.exports = {};
 
 	window.__test = {
+		boardNote: note,
 		savedBodies: [],
 		gotoAnythingNoteId: null,
 		darkColors: false,
