@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useCallback, useState, useRef, useMemo } from "react";
+import { useCallback, useState, useRef, useMemo, useEffect } from "react";
 import { AppSettings, CardDoubleClickAction, ConfirmKey, NewlineKey, Platform, Stack } from "../utils/types";
 import CardViewer, { EditorSubmitHandler as CardEditorSubmitEventHandler, DeleteEventHandler as CardDeleteEventHandler, EditorCancelHandler as CardEditorCancelHandler, EditorStartHandler as CardEditorStartEventHandler, CardHandler } from "./CardViewer";
 import { Draggable, DraggableProvided, Droppable } from "@hello-pangea/dnd";
@@ -71,11 +71,16 @@ interface Props {
 export default (props:Props) => {
 	const [isEditing, setIsEditing] = useState<boolean>(false);
 	const editorRef = useRef<HTMLInputElement>(null);
+	const editorWrapperRef = useRef<HTMLDivElement>(null);
+	// Set once the title has been saved or the edit cancelled, so that the field losing focus
+	// afterwards, as it is removed, does not save the title again
+	const editingEndedRef = useRef<boolean>(false);
 
 	const stack = props.value;
 	const isCollapsed = !!stack.settings?.collapsed;
 
 	const onStartEditing = useCallback(() => {
+		editingEndedRef.current = false;
 		setIsEditing(true);
 		requestAnimationFrame(() => editorRef.current.focus());
 	}, []);
@@ -93,17 +98,47 @@ export default (props:Props) => {
 		}
 	}, [isCollapsed, onToggleCollapsed, onStartEditing]);
 
+	// Also called when clicking somewhere else, or when the field loses focus. Otherwise the new title
+	// would be left in the field without being saved, and it would be lost the next time the board is
+	// loaded from the note (see issue #112).
 	const onEditorSubmit = useCallback(() => {
-		props.onTitleChange({
-			stackId: props.value.id,
-			title: editorRef.current.value,
-		});
+		if (editingEndedRef.current || !editorRef.current) return;
+		editingEndedRef.current = true;
+
+		// An empty title is not saved, since "# " followed by nothing is not parsed as a stack, and
+		// the cards of the stack would be moved to the previous one
+		const title = editorRef.current.value.trim();
+		if (title && title !== props.value.title) {
+			props.onTitleChange({
+				stackId: props.value.id,
+				title,
+			});
+		}
 		setIsEditing(false);
 	}, [props.value, props.onTitleChange, props.value.id]);
 
 	const onEditorCancel = useCallback(() => {
+		editingEndedRef.current = true;
 		setIsEditing(false);
 	}, []);
+
+	// Clicking on a card or a stack header does not take the focus away from the field, because they
+	// are drag handles and the drag and drop library prevents the default action of `mousedown`. So
+	// clicks are handled here, in addition to the field losing focus. A `click` is not emitted when
+	// scrolling or dragging on a touch screen, so the title is not saved when doing this.
+	useEffect(() => {
+		if (!isEditing) return () => {};
+
+		const onDocumentClick = (event:MouseEvent) => {
+			if (editorWrapperRef.current?.contains(event.target as Node)) return;
+			onEditorSubmit();
+		};
+
+		document.addEventListener('click', onDocumentClick, true);
+		return () => {
+			document.removeEventListener('click', onDocumentClick, true);
+		};
+	}, [isEditing, onEditorSubmit]);
 
 	const onEditorKeyDown = useOnEditorKeyDown({
 		onEditorSubmit,
@@ -168,8 +203,8 @@ export default (props:Props) => {
 			);
 		} else {
 			return (
-				<div className="title-wrapper">
-					<input type="text" onKeyDown={onEditorKeyDown} className="titleedit" defaultValue={props.value.title} ref={editorRef} />
+				<div className="title-wrapper" ref={editorWrapperRef}>
+					<input type="text" onKeyDown={onEditorKeyDown} onBlur={onEditorSubmit} className="titleedit" defaultValue={props.value.title} ref={editorRef} />
 					<ConfirmButtons className="buttons" showConfirm={false} onConfirm={onEditorSubmit} onCancel={onEditorCancel} />
 				</div>
 			);
