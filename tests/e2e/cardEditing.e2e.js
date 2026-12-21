@@ -123,6 +123,32 @@ test('mobile: tapping outside the editor keeps the changes', async () => {
 	assert.deepEqual(dialogs, []);
 });
 
+// Whether the element is entirely within the visible part of its stack and of the viewport
+const isFullyVisible = (locator) => locator.evaluate(element => {
+	const rect = element.getBoundingClientRect();
+	const stackRect = element.closest('.droppablewrapper').getBoundingClientRect();
+	return rect.top >= Math.max(stackRect.top, 0) && rect.bottom <= Math.min(stackRect.bottom, window.visualViewport.height);
+});
+
+test('mobile: the editor buttons stay visible when the keyboard opens in a stack that overflows (issue #110)', async () => {
+	await openBoard('mobile');
+
+	// The Backlog stack has more cards than fit on screen, so the new card is added below the fold
+	await page.locator('.stack').nth(0).locator('.stack-header').getByRole('button', { name: 'Add card' }).tap();
+	await editor().waitFor();
+	await page.waitForTimeout(300);
+
+	// The keyboard opening makes the viewport shorter. It is opened, closed and opened again.
+	for (const height of [450, 1000, 450]) {
+		await page.setViewportSize({ width: 800, height });
+		await page.waitForTimeout(300);
+
+		assert.ok(await isFullyVisible(editor()), `editor should be visible at height ${height}`);
+		assert.ok(await isFullyVisible(saveButton()), `Save button should be visible at height ${height}`);
+		assert.ok(await isFullyVisible(cancelButton()), `Cancel button should be visible at height ${height}`);
+	}
+});
+
 test('desktop: the editor buttons are small icons', async () => {
 	await openBoard('desktop');
 	const card = page.locator('.stack').nth(1).locator('.card').first();
