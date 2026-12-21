@@ -1,16 +1,15 @@
 // End-to-end tests for switching the app theme while the board is open (see issue #83). The app
 // updates the `--joplin-*` CSS variables of the webview, and the parts of the board that are not
-// styled directly with these variables must follow. Uses the same harness as touchScrolling.e2e.js.
+// styled directly with these variables must follow. Uses the same harness as touchScrolling.e2e.ts.
 
-const { test, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
-const { chromium } = require('playwright-core');
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
-const harnessUrl = 'file://' + path.resolve(__dirname, 'harness.html');
+const harnessUrl = new URL('harness.html', import.meta.url).href;
 
-let browser;
-let page;
+let browser:Browser;
+let page:Page;
 
 before(async () => {
 	browser = await chromium.launch();
@@ -27,12 +26,12 @@ const darkBackgroundColor = 'rgb(29, 32, 36)';
 const lightStackColor7 = 'rgb(173, 216, 230)'; // #add8e6
 const darkStackColor7 = 'rgb(43, 76, 92)'; // #2b4c5c
 
-const openBoard = async (platform) => {
+const openBoard = async (platform:'desktop'|'mobile') => {
 	if (page) await page.context().close();
 	page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
 	page.on('pageerror', error => { throw error; });
 	await page.goto(harnessUrl + '?platform=' + platform + '&stackColor=7');
-	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title').textContent);
+	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title')?.textContent);
 };
 
 // Like the mobile app, which adds a <style> element to the body
@@ -69,7 +68,7 @@ const getMenuBackgroundColor = async () => {
 	return color;
 };
 
-for (const [platform, switchToDarkTheme] of [['mobile', switchToDarkThemeLikeMobile], ['desktop', switchToDarkThemeLikeDesktop]]) {
+for (const [platform, switchToDarkTheme] of [['mobile', switchToDarkThemeLikeMobile], ['desktop', switchToDarkThemeLikeDesktop]] as const) {
 	test(`${platform}: switching to a dark theme updates the stack colours and the menus`, async () => {
 		await openBoard(platform);
 		assert.equal(await getStackBackgroundColor(), lightStackColor7);

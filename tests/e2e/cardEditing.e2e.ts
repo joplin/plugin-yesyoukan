@@ -1,16 +1,17 @@
 // End-to-end tests for editing a card on a touch screen (see issue #72), where the Save and Cancel
-// buttons must be large enough to be tapped reliably. Uses the same harness as touchScrolling.e2e.js.
+// buttons must be large enough to be tapped reliably. Uses the same harness as touchScrolling.e2e.ts.
 
-const { test, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
-const { chromium } = require('playwright-core');
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser, type Locator, type Page } from 'playwright-core';
 
-const harnessUrl = 'file://' + path.resolve(__dirname, 'harness.html');
+const harnessUrl = new URL('harness.html', import.meta.url).href;
 
-let browser;
-let page;
-let dialogs;
+let browser:Browser;
+let page:Page;
+let dialogs:string[];
+// Tests set it to choose how the "changes will be lost" confirmation is answered
+let acceptDialogs:boolean;
 
 before(async () => {
 	browser = await chromium.launch();
@@ -20,7 +21,7 @@ after(async () => {
 	if (browser) await browser.close();
 });
 
-const openBoard = async (platform) => {
+const openBoard = async (platform:'desktop'|'mobile') => {
 	if (page) await page.context().close();
 
 	const isMobile = platform === 'mobile';
@@ -33,12 +34,11 @@ const openBoard = async (platform) => {
 	page = await context.newPage();
 	page.on('pageerror', error => { throw error; });
 
-	// Tests set `page.acceptDialogs` to choose how the "changes will be lost" confirmation is answered
 	dialogs = [];
-	page.acceptDialogs = false;
+	acceptDialogs = false;
 	page.on('dialog', async dialog => {
 		dialogs.push(dialog.message());
-		if (page.acceptDialogs) {
+		if (acceptDialogs) {
 			await dialog.accept();
 		} else {
 			await dialog.dismiss();
@@ -46,7 +46,7 @@ const openBoard = async (platform) => {
 	});
 
 	await page.goto(harnessUrl + '?platform=' + platform);
-	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title').textContent);
+	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title')?.textContent);
 };
 
 const editor = () => page.locator('textarea.note-editor');
@@ -60,7 +60,7 @@ const startEditing = async () => {
 	await page.getByRole('menuitem', { name: 'Edit' }).tap();
 	await editor().waitFor();
 	await page.waitForTimeout(300);
-	await editor().evaluate(textarea => {
+	await editor().evaluate((textarea:HTMLTextAreaElement) => {
 		textarea.value = textarea.value.replace('Doing 1', 'Doing 1 EDITED');
 	});
 };
@@ -73,13 +73,14 @@ test('mobile: the editor buttons are large enough to be tapped and far apart', a
 
 	const save = await saveButton().boundingBox();
 	const cancel = await cancelButton().boundingBox();
+	assert.ok(save && cancel, 'the editor buttons should be visible');
 
 	assert.ok(save.height >= 44, `Save button is too small: ${save.height}px`);
 	assert.ok(cancel.height >= 44, `Cancel button is too small: ${cancel.height}px`);
 	assert.ok(save.width >= 44 && cancel.width >= 44);
 	assert.ok(save.x - (cancel.x + cancel.width) >= 8, 'buttons should be well separated');
-	assert.equal((await saveButton().textContent()).trim(), 'Save');
-	assert.equal((await cancelButton().textContent()).trim(), 'Cancel');
+	assert.equal((await saveButton().textContent())?.trim(), 'Save');
+	assert.equal((await cancelButton().textContent())?.trim(), 'Cancel');
 });
 
 test('mobile: tapping Save saves the changes', async () => {
@@ -105,7 +106,7 @@ test('mobile: tapping Cancel asks for confirmation before discarding the changes
 	assert.match(await editor().inputValue(), /Doing 1 EDITED/);
 
 	// Answering "yes" discards them
-	page.acceptDialogs = true;
+	acceptDialogs = true;
 	await cancelButton().tap();
 	await editor().waitFor({ state: 'detached' });
 	assert.equal((await getDoingCardTitles())[0], 'Doing 1');
@@ -124,10 +125,10 @@ test('mobile: tapping outside the editor keeps the changes', async () => {
 });
 
 // Whether the element is entirely within the visible part of its stack and of the viewport
-const isFullyVisible = (locator) => locator.evaluate(element => {
+const isFullyVisible = (locator:Locator) => locator.evaluate(element => {
 	const rect = element.getBoundingClientRect();
-	const stackRect = element.closest('.droppablewrapper').getBoundingClientRect();
-	return rect.top >= Math.max(stackRect.top, 0) && rect.bottom <= Math.min(stackRect.bottom, window.visualViewport.height);
+	const stackRect = element.closest('.droppablewrapper')!.getBoundingClientRect();
+	return rect.top >= Math.max(stackRect.top, 0) && rect.bottom <= Math.min(stackRect.bottom, window.visualViewport!.height);
 });
 
 test('mobile: the editor buttons stay visible when the keyboard opens in a stack that overflows (issue #110)', async () => {
@@ -157,6 +158,7 @@ test('desktop: the editor buttons are small icons', async () => {
 	await editor().waitFor();
 
 	const save = await saveButton().boundingBox();
+	assert.ok(save, 'the Save button should be visible');
 	assert.ok(save.height < 30, `Save button should be small on desktop: ${save.height}px`);
-	assert.equal((await saveButton().textContent()).trim(), '');
+	assert.equal((await saveButton().textContent())?.trim(), '');
 });

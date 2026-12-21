@@ -19,6 +19,24 @@
 - If the board UI starts sending a new `webviewApi` message type, add a handler to the mock; unknown
   types are recorded in `window.__test.unhandledMessages`.
 
+### E2E tests in TypeScript
+
+- The tests (`tests/e2e/*.e2e.ts`) are TypeScript that Node runs directly, by removing the types without
+  checking them (Node 22.18 or later). `npm run test:e2e` type-checks them first with `tsc -p tests/e2e`
+  (strict), which is the only type checking they get.
+- Only TypeScript syntax that can simply be removed works: no enums, namespaces or constructor parameter
+  properties. Types must be imported with `import type` or `import { type ... }`, otherwise Node keeps the
+  import and it fails at runtime. The tests' tsconfig makes tsc reject this.
+- The tests are ES modules (`tests/e2e/package.json` has `"type": "module"`, which also stops Node from
+  warning about the module type), so there is no `__dirname`. Use `new URL('harness.html', import.meta.url)`.
+- They can't import each other's code yet. Node needs the `.ts` extension in a relative import, which
+  TypeScript only allows from 5.0 (`allowImportingTsExtensions`), and the project uses 4.9.
+- The root `tsconfig.json` excludes `tests/e2e`. Without that, webpack's ts-loader checks the tests with
+  the plugin's CommonJS settings and the plugin build fails. `npm run update` (the Joplin plugin generator)
+  overwrites `tsconfig.json`, so put the exclusion back after updating.
+- `mockWebviewApi.js` stays JavaScript, since the harness loads it with a `<script>` tag. When changing
+  `window.__test` in it, update its types in `tests/e2e/mockWebviewApi.d.ts`.
+
 ## Drag and drop
 
 - `@hello-pangea/dnd` is patched with patch-package (`patches/`, applied by `postinstall`) to raise the

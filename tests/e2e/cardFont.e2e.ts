@@ -1,16 +1,15 @@
 // End-to-end tests for the card font (see issue #107). On desktop, the cards use the app "Viewer and
 // Rich Text Editor font family" setting, since they are rendered Markdown like the note viewer. Uses
-// the same harness as touchScrolling.e2e.js, with the "richContent" scenario of the mock.
+// the same harness as touchScrolling.e2e.ts, with the "richContent" scenario of the mock.
 
-const { test, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
-const { chromium } = require('playwright-core');
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
-const harnessUrl = 'file://' + path.resolve(__dirname, 'harness.html');
+const harnessUrl = new URL('harness.html', import.meta.url).href;
 
-let browser;
-let page;
+let browser:Browser;
+let page:Page;
 
 before(async () => {
 	browser = await chromium.launch();
@@ -20,7 +19,7 @@ after(async () => {
 	if (browser) await browser.close();
 });
 
-const openBoard = async (query) => {
+const openBoard = async (query:string) => {
 	if (page) await page.context().close();
 	page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
 	page.on('pageerror', error => { throw error; });
@@ -31,7 +30,7 @@ const openBoard = async (query) => {
 };
 
 const getFonts = () => page.evaluate(() => {
-	const font = (selector) => getComputedStyle(document.querySelector(selector)).fontFamily;
+	const font = (selector:string) => getComputedStyle(document.querySelector(selector)!).fontFamily;
 	return {
 		app: font('.app'),
 		stackTitle: font('.stack .stack-header h2'),
@@ -47,7 +46,7 @@ test('the cards use the app viewer font', async () => {
 	await openBoard('&viewerFontFamily=' + encodeURIComponent('Courier New'));
 	const fonts = await getFonts();
 
-	for (const key of ['cardTitle', 'cardBody', 'tableHeader', 'tableCell']) {
+	for (const key of ['cardTitle', 'cardBody', 'tableHeader', 'tableCell'] as const) {
 		assert.ok(fonts[key].startsWith('"Courier New", '), `${key}: ${fonts[key]}`);
 	}
 

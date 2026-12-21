@@ -1,17 +1,16 @@
 // End-to-end tests for the "Card maximum height" setting (see issue #100). The height is in pixels at
 // the default font size (12px), and is scaled with the font size, like the previous fixed height of
-// 20em. Uses the same harness as touchScrolling.e2e.js, with the "tallCard" scenario of the mock. The
+// 20em. Uses the same harness as touchScrolling.e2e.ts, with the "tallCard" scenario of the mock. The
 // harness font size is 14px.
 
-const { test, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
-const { chromium } = require('playwright-core');
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
-const harnessUrl = 'file://' + path.resolve(__dirname, 'harness.html');
+const harnessUrl = new URL('harness.html', import.meta.url).href;
 
-let browser;
-let page;
+let browser:Browser;
+let page:Page;
 
 before(async () => {
 	browser = await chromium.launch();
@@ -21,7 +20,7 @@ after(async () => {
 	if (browser) await browser.close();
 });
 
-const openBoard = async (query) => {
+const openBoard = async (query:string) => {
 	if (page) await page.context().close();
 	page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
 	page.on('pageerror', error => { throw error; });
@@ -32,8 +31,8 @@ const openBoard = async (query) => {
 };
 
 const getTallCard = () => page.evaluate(() => {
-	const card = Array.from(document.querySelectorAll('.card')).find(c => c.textContent.includes('Tall card'));
-	const body = card.querySelector('.body');
+	const card = Array.from(document.querySelectorAll('.card')).find(c => c.textContent?.includes('Tall card'))!;
+	const body = card.querySelector('.body')!;
 	return {
 		maxHeight: getComputedStyle(card).maxHeight,
 		height: card.getBoundingClientRect().height,

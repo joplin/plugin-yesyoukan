@@ -1,16 +1,18 @@
 // End-to-end tests for renaming a stack (see issue #112). The new title used to be saved only when
 // pressing Enter, so clicking somewhere else left it in the field, unsaved, and it was lost the next
-// time the board was loaded from the note. Uses the same harness as touchScrolling.e2e.js.
+// time the board was loaded from the note. Uses the same harness as touchScrolling.e2e.ts.
 
-const { test, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
-const { chromium } = require('playwright-core');
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
-const harnessUrl = 'file://' + path.resolve(__dirname, 'harness.html');
+const harnessUrl = new URL('harness.html', import.meta.url).href;
 
-let browser;
-let page;
+type Platform = 'desktop'|'mobile';
+type Point = { x:number, y:number };
+
+let browser:Browser;
+let page:Page;
 
 before(async () => {
 	browser = await chromium.launch();
@@ -20,7 +22,7 @@ after(async () => {
 	if (browser) await browser.close();
 });
 
-const openBoard = async (platform) => {
+const openBoard = async (platform:Platform) => {
 	if (page) await page.context().close();
 
 	const isMobile = platform === 'mobile';
@@ -32,14 +34,14 @@ const openBoard = async (platform) => {
 	page = await context.newPage();
 	page.on('pageerror', error => { throw error; });
 	await page.goto(harnessUrl + '?platform=' + platform);
-	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title').textContent);
+	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title')?.textContent);
 };
 
 const doingStack = () => page.locator('.stack').nth(1);
 const titleField = () => doingStack().locator('input.titleedit');
 
 // Opens the title field of the "Doing" stack from the stack menu, and types a new title
-const startRenaming = async (newTitle, platform = 'desktop') => {
+const startRenaming = async (newTitle:string, platform:Platform = 'desktop') => {
 	const kebabButton = doingStack().locator('.stack-header button').last();
 	const menuItem = page.getByRole('menuitem', { name: 'Edit' });
 	if (platform === 'mobile') {
@@ -118,11 +120,12 @@ test('mobile: scrolling a stack keeps the title field open', async () => {
 
 	// Swipes up on a card of the Backlog stack, with real touch events
 	const cdp = await page.context().newCDPSession(page);
-	const sendTouch = (type, point) => cdp.send('Input.dispatchTouchEvent', {
+	const sendTouch = (type:'touchStart'|'touchMove'|'touchEnd', point:Point|null) => cdp.send('Input.dispatchTouchEvent', {
 		type,
 		touchPoints: point ? [{ x: point.x, y: point.y }] : [],
 	});
 	const box = await page.locator('.stack').nth(0).locator('.card').nth(3).boundingBox();
+	assert.ok(box, 'the card should be visible');
 	const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 	await sendTouch('touchStart', from);
 	for (let i = 1; i <= 10; i++) {

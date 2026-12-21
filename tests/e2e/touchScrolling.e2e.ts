@@ -4,16 +4,17 @@
 //
 // Run with `npm run test:e2e`. Requires the Playwright browser: `npx playwright-core install chromium-headless-shell`
 
-const { test, before, after, beforeEach } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
-const { chromium } = require('playwright-core');
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser, type BrowserContextOptions, type CDPSession, type Locator, type Page } from 'playwright-core';
 
-const harnessUrl = 'file://' + path.resolve(__dirname, 'harness.html');
+const harnessUrl = new URL('harness.html', import.meta.url).href;
 
-let browser;
-let page;
-let cdp;
+type Point = { x:number, y:number };
+
+let browser:Browser;
+let page:Page;
+let cdp:CDPSession;
 
 before(async () => {
 	browser = await chromium.launch();
@@ -23,7 +24,7 @@ after(async () => {
 	if (browser) await browser.close();
 });
 
-const touchContextOptions = {
+const touchContextOptions:BrowserContextOptions = {
 	// Roughly a 10" tablet in portrait mode
 	viewport: { width: 800, height: 1000 },
 	deviceScaleFactor: 2,
@@ -31,7 +32,7 @@ const touchContextOptions = {
 	hasTouch: true,
 };
 
-const openBoard = async (contextOptions) => {
+const openBoard = async (contextOptions:BrowserContextOptions) => {
 	if (page) await page.context().close();
 
 	const context = await browser.newContext(contextOptions);
@@ -39,14 +40,14 @@ const openBoard = async (contextOptions) => {
 	page.on('pageerror', error => { throw error; });
 	cdp = await context.newCDPSession(page);
 	await page.goto(harnessUrl);
-	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title').textContent);
+	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title')?.textContent);
 };
 
 beforeEach(async () => {
 	await openBoard(touchContextOptions);
 });
 
-const sendTouch = (type, point) => {
+const sendTouch = (type:'touchStart'|'touchMove'|'touchEnd', point:Point|null) => {
 	return cdp.send('Input.dispatchTouchEvent', {
 		type,
 		touchPoints: point ? [{ x: point.x, y: point.y }] : [],
@@ -55,7 +56,7 @@ const sendTouch = (type, point) => {
 
 // Simulates a finger touching the screen at `from`, staying still for `holdMs`, then moving to `to`
 // and lifting.
-const swipe = async (from, to, options) => {
+const swipe = async (from:Point, to:Point, options:{ holdMs?:number, durationMs?:number, steps?:number }) => {
 	const { holdMs = 0, durationMs = 300, steps = 15 } = options;
 
 	await sendTouch('touchStart', from);
@@ -78,27 +79,28 @@ const swipe = async (from, to, options) => {
 const getCardTitlesByStack = () => {
 	return page.evaluate(() => {
 		return Array.from(document.querySelectorAll('.stack')).map(stack => {
-			return Array.from(stack.querySelectorAll('.card .title')).map(e => e.textContent.trim());
+			return Array.from(stack.querySelectorAll('.card .title')).map(e => e.textContent!.trim());
 		});
 	});
 };
 
-const getStackScrollTop = (stackIndex) => {
+const getStackScrollTop = (stackIndex:number) => {
 	return page.evaluate((index) => {
 		return document.querySelectorAll('.stack > .droppablewrapper')[index].scrollTop;
 	}, stackIndex);
 };
 
 const getBoardScrollLeft = () => {
-	return page.evaluate(() => document.querySelector('.stacks').scrollLeft);
+	return page.evaluate(() => document.querySelector('.stacks')!.scrollLeft);
 };
 
-const centerOf = async (locator) => {
+const centerOf = async (locator:Locator) => {
 	const box = await locator.boundingBox();
+	assert.ok(box, 'the element should be visible');
 	return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
-const getCard = (title) => page.locator('.card', { has: page.locator('.title', { hasText: new RegExp(`^${title}$`) }) });
+const getCard = (title:string) => page.locator('.card', { has: page.locator('.title', { hasText: new RegExp(`^${title}$`) }) });
 
 test('a quick vertical flick on a card scrolls the stack', async () => {
 	const before = await getCardTitlesByStack();
