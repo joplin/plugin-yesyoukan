@@ -83,3 +83,32 @@ test('does not replace a board update with an older pending read', async () => {
 		await context.close();
 	}
 });
+
+for (const startup of ['normal', 'emptyRead']) {
+	test(`shows later Markdown edits to an already displayed board (${startup})`, async () => {
+		const { context, page } = await openBoard(startup);
+		try {
+			if (startup === 'emptyRead') await sendBoardUpdate(page);
+			await page.waitForFunction(() => document.querySelectorAll('.stack').length === 4);
+
+			await page.evaluate(() => window.__test.sendMessage({
+				type: 'updateBoardFromNote',
+				value: {
+					id: window.__test.boardNote.id,
+					body: '# Edited in Markdown\n\n## Keep this card\n\nHand-edited content\n',
+				},
+			}));
+			await page.waitForFunction(() => document.querySelectorAll('.stack').length === 1);
+			assert.deepEqual(await stackTitles(page), ['Edited in Markdown']);
+
+			await page.getByRole('button', { name: 'New stack' }).click();
+			await page.waitForFunction(() => window.__test.savedBodies.some(body => body.includes('# New stack')));
+			const savedBody = await page.evaluate(() => window.__test.savedBodies.at(-1));
+			assert.ok(savedBody.includes('# Edited in Markdown'));
+			assert.ok(savedBody.includes('Hand-edited content'));
+			assert.ok(!savedBody.includes('# Backlog'));
+		} finally {
+			await context.close();
+		}
+	});
+}

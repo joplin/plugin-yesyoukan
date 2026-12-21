@@ -25,6 +25,7 @@ export default (props:Props) => {
 	const ignoreNextBoardUpdate = useRef<boolean>(false);
 	const latestNoteVersion = useRef<number>(0);
 	const selectedNoteId = useRef<string>('');
+	const displayedNoteId = useRef<string>('');
 
 	useEffect(() => {
 		const fn = async() => {
@@ -43,14 +44,17 @@ export default (props:Props) => {
 
 			if (message.type === 'updateBoardFromNote') {
 				const note = message.value as Note;
-				if (note?.id) selectedNoteId.current = note.id;
-				// An empty update records the selected note, but a valid first read of
-				// that same note can still arrive while its body is being loaded.
-				if (!note || !noteIsBoard(note.body)) return;
+				if (!note?.id) return;
+				selectedNoteId.current = note.id;
+				// The body can be empty, or not a board yet, while the note is loading.
+				// Once this note's board has been shown, display later non-board bodies too.
+				if (!note.body) return;
+				if (!noteIsBoard(note.body) && note.id !== displayedNoteId.current) return;
 				const version = ++latestNoteVersion.current;
 				const newBoard = await parseNote(note.id, note.body);
 				if (version !== latestNoteVersion.current || note.id !== selectedNoteId.current) return;
 				enabled.current = true;
+				displayedNoteId.current = note.id;
 				props.setBoard(current => {
 					if (boardsEqual(current, newBoard)) {
 						logger.info('Board has not changed - skipping update');
@@ -80,6 +84,7 @@ export default (props:Props) => {
 				if (selectedNoteId.current && note.id !== selectedNoteId.current) return;
 				if (initialVersion !== latestNoteVersion.current) return;
 				enabled.current = true;
+				displayedNoteId.current = note.id;
 				props.setBoard(current => {
 					if (boardsEqual(current, newBoard)) return current;
 					ignoreNextBoardUpdate.current = true;
