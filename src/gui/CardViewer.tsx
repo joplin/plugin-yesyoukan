@@ -140,12 +140,31 @@ export default (props:Props) => {
 	}, [onEdit]);
 
 	useEffect(() => {
-		if (props.isEditing) {
-			requestAnimationFrame(() => {
-				editorRef.current.focus();
-				moveCaretToEnd(editorRef.current);
-			});
-		}
+		if (!props.isEditing) return () => {};
+
+		// The browser only scrolls the textarea into view, whether when it is focused or when the
+		// keyboard opens on mobile and makes the board shorter. So the Save and Cancel buttons below
+		// it can be hidden when the stack overflows, and the whole card is scrolled into view
+		// instead (see issue #110).
+		const scrollCardIntoView = () => {
+			editorRef.current?.closest('.card')?.scrollIntoView({ block: 'nearest' });
+		};
+
+		requestAnimationFrame(() => {
+			editorRef.current.focus();
+			moveCaretToEnd(editorRef.current);
+			scrollCardIntoView();
+		});
+
+		const onResize = () => {
+			if (document.activeElement === editorRef.current) scrollCardIntoView();
+		};
+
+		const resizeTarget = window.visualViewport ?? window;
+		resizeTarget.addEventListener('resize', onResize);
+		return () => {
+			resizeTarget.removeEventListener('resize', onResize);
+		};
 	}, [props.isEditing]);
 
 	const onEditorKeyDown = useOnEditorKeyDown({

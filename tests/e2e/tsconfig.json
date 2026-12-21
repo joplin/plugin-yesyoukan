@@ -1,0 +1,20 @@
+{
+	// Only used to type-check the end-to-end tests, which `npm run test:e2e` does before running them.
+	// Node runs the tests directly, by removing the types without checking them, so the tests can only
+	// use TypeScript syntax that can simply be removed: no enums, namespaces or parameter properties.
+	"compilerOptions": {
+		"target": "es2022",
+		"module": "esnext",
+		"moduleResolution": "node",
+		"lib": ["es2022", "dom"],
+		"types": ["node"],
+		"strict": true,
+		"noEmit": true,
+		"allowSyntheticDefaultImports": true,
+		// Node cannot tell which imports are types, so it keeps them, and the import fails. These make
+		// tsc require `import type` or `import { type ... }` for them.
+		"isolatedModules": true,
+		"preserveValueImports": true
+	},
+	"include": ["*.ts"]
+}

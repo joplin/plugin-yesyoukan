@@ -1,15 +1,14 @@
 // End-to-end tests for the board font size, which follows the app "Viewer font size" setting on
-// mobile (see issue #69). Uses the same harness as touchScrolling.e2e.js. The harness sets
+// mobile (see issue #69). Uses the same harness as touchScrolling.e2e.ts. The harness sets
 // `--joplin-font-size` to 14px.
 
-const { test, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
-const { chromium } = require('playwright-core');
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser } from 'playwright-core';
 
-const harnessUrl = 'file://' + path.resolve(__dirname, 'harness.html');
+const harnessUrl = new URL('harness.html', import.meta.url).href;
 
-let browser;
+let browser:Browser;
 
 before(async () => {
 	browser = await chromium.launch();
@@ -19,17 +18,17 @@ after(async () => {
 	if (browser) await browser.close();
 });
 
-const getFontSizes = async (query) => {
+const getFontSizes = async (query:string) => {
 	const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
 	try {
 		page.on('pageerror', error => { throw error; });
 		await page.goto(harnessUrl + query);
-		await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title').textContent);
+		await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title')?.textContent);
 		// Let the app settings load
 		await page.waitForTimeout(300);
 
 		return await page.evaluate(() => {
-			const fontSize = (selector) => getComputedStyle(document.querySelector(selector)).fontSize;
+			const fontSize = (selector:string) => getComputedStyle(document.querySelector(selector)!).fontSize;
 			return {
 				app: fontSize('.app'),
 				stackTitle: fontSize('.stack-header .title'),

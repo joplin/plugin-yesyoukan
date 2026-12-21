@@ -1,15 +1,14 @@
 // End-to-end tests for the "Move to board..." card menu item (see issue #70). Uses the same harness
-// as touchScrolling.e2e.js.
+// as touchScrolling.e2e.ts.
 
-const { test, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
-const { chromium } = require('playwright-core');
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
-const harnessUrl = 'file://' + path.resolve(__dirname, 'harness.html');
+const harnessUrl = new URL('harness.html', import.meta.url).href;
 
-let browser;
-let page;
+let browser:Browser;
+let page:Page;
 
 before(async () => {
 	browser = await chromium.launch();
@@ -19,19 +18,19 @@ after(async () => {
 	if (browser) await browser.close();
 });
 
-const openBoard = async (platform) => {
+const openBoard = async (platform:'desktop'|'mobile') => {
 	if (page) await page.context().close();
 	page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
 	page.on('pageerror', error => { throw error; });
 	await page.goto(harnessUrl + '?platform=' + platform);
-	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title').textContent);
+	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title')?.textContent);
 };
 
-const getStackCardTitles = (stackIndex) => {
+const getStackCardTitles = (stackIndex:number) => {
 	return page.locator('.stack').nth(stackIndex).locator('.card .title').allTextContents();
 };
 
-const openMoveDialog = async (stackIndex, cardIndex) => {
+const openMoveDialog = async (stackIndex:number, cardIndex:number) => {
 	await page.locator('.stack').nth(stackIndex).locator('.card').nth(cardIndex).locator('.kebab-button-wrapper button').click();
 	await page.getByRole('menuitem', { name: 'Move to board...' }).click();
 	await page.getByRole('dialog').waitFor();
@@ -45,7 +44,7 @@ const getResultTitles = async () => {
 
 const getMovedCards = () => page.evaluate(() => window.__test.movedCards);
 
-for (const platform of ['desktop', 'mobile']) {
+for (const platform of ['desktop', 'mobile'] as const) {
 	test(`${platform}: all the other boards are listed, and can be filtered`, async () => {
 		await openBoard(platform);
 		await openMoveDialog(1, 0);

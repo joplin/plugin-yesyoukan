@@ -1,18 +1,17 @@
 // End-to-end tests for the stack width (see issue #99). With "stack dynamic width" enabled, the stacks
 // must fit the window, even when a card contains a code block with a very long line - the code block
 // should scroll instead. Long words that do not fit on one line, such as URLs, are broken so that they
-// are not cut off at the edge of the card. Uses the same harness as touchScrolling.e2e.js, with the
+// are not cut off at the edge of the card. Uses the same harness as touchScrolling.e2e.ts, with the
 // "longCode" scenario of the mock.
 
-const { test, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
-const { chromium } = require('playwright-core');
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
-const harnessUrl = 'file://' + path.resolve(__dirname, 'harness.html');
+const harnessUrl = new URL('harness.html', import.meta.url).href;
 
-let browser;
-let page;
+let browser:Browser;
+let page:Page;
 
 before(async () => {
 	browser = await chromium.launch();
@@ -22,7 +21,7 @@ after(async () => {
 	if (browser) await browser.close();
 });
 
-const openBoard = async (query, width) => {
+const openBoard = async (query:string, width:number) => {
 	if (page) await page.context().close();
 	page = await browser.newPage({ viewport: { width, height: 800 } });
 	page.on('pageerror', error => { throw error; });
@@ -33,8 +32,8 @@ const openBoard = async (query, width) => {
 };
 
 const getLayout = () => page.evaluate(() => {
-	const stacks = document.querySelector('.stacks');
-	const pre = document.querySelector('.card pre');
+	const stacks = document.querySelector('.stacks')!;
+	const pre = document.querySelector('.card pre')!;
 	return {
 		stackWidths: Array.from(document.querySelectorAll('.stack')).map(e => e.getBoundingClientRect().width),
 		boardIsScrollable: stacks.scrollWidth > stacks.clientWidth,
@@ -46,11 +45,11 @@ const getLayout = () => page.evaluate(() => {
 // Checks that the long words are wrapped, instead of being cut off at the edge of the card
 const assertLongWordsWrapped = async () => {
 	const result = await page.evaluate(() => {
-		const url = Array.from(document.querySelectorAll('.card .body p')).find(p => p.textContent.includes('https://'));
-		const titleCard = Array.from(document.querySelectorAll('.card')).find(c => c.textContent.includes('Averyvery'));
+		const url = Array.from(document.querySelectorAll('.card .body p')).find(p => p.textContent?.includes('https://'))!;
+		const titleCard = Array.from(document.querySelectorAll('.card')).find(c => c.textContent?.includes('Averyvery'))!;
 		const cardRect = titleCard.getBoundingClientRect();
-		const titleRect = titleCard.querySelector('.title').getBoundingClientRect();
-		const kebabRect = titleCard.querySelector('.kebab-button-wrapper').getBoundingClientRect();
+		const titleRect = titleCard.querySelector('.title')!.getBoundingClientRect();
+		const kebabRect = titleCard.querySelector('.kebab-button-wrapper')!.getBoundingClientRect();
 		const lineHeight = parseFloat(getComputedStyle(url).lineHeight) || 20;
 		return {
 			urlOverflows: url.scrollWidth > url.clientWidth,

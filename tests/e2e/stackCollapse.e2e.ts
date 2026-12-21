@@ -1,16 +1,15 @@
 // End-to-end tests for collapsing stacks (see issue #40) and the undo history. The collapsed state is
 // saved in the board, so collapsing is undone like any other change. Uses the same harness as
-// touchScrolling.e2e.js.
+// touchScrolling.e2e.ts.
 
-const { test, before, after } = require('node:test');
-const assert = require('node:assert/strict');
-const path = require('path');
-const { chromium } = require('playwright-core');
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
-const harnessUrl = 'file://' + path.resolve(__dirname, 'harness.html');
+const harnessUrl = new URL('harness.html', import.meta.url).href;
 
-let browser;
-let page;
+let browser:Browser;
+let page:Page;
 
 before(async () => {
 	browser = await chromium.launch();
@@ -25,14 +24,14 @@ const openBoard = async () => {
 	page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
 	page.on('pageerror', error => { throw error; });
 	await page.goto(harnessUrl + '?platform=desktop');
-	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title').textContent);
+	await page.waitForFunction(() => document.querySelectorAll('.card .title').length === 31 && !!document.querySelector('.card .title')?.textContent);
 };
 
-const getStackCardTitles = (stackIndex) => {
+const getStackCardTitles = (stackIndex:number) => {
 	return page.locator('.stack').nth(stackIndex).locator('.card .title').allTextContents();
 };
 
-const isCollapsed = (stackIndex) => page.locator('.stack').nth(stackIndex).evaluate(e => e.classList.contains('-collapsed'));
+const isCollapsed = (stackIndex:number) => page.locator('.stack').nth(stackIndex).evaluate(e => e.classList.contains('-collapsed'));
 
 const undo = async () => {
 	await page.getByRole('button', { name: 'Undo' }).click();
